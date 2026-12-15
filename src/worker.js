@@ -41,6 +41,7 @@ const DEFAULTS = {
   include_waitlist: false,
   include_walkins: false,
   themes: DEFAULT_THEMES,
+  public_url: "",
 };
 
 const STATUS = ["inscrit", "attente", "ajout"];
@@ -137,7 +138,7 @@ export class KaraokeDO extends DurableObject {
       title: s.title, place: s.place, date_text: s.date_text,
       cap: s.cap, max_size: s.max_size,
       inscriptions_open: s.inscriptions_open, checkin_open: s.checkin_open, walkins_open: s.walkins_open,
-      themes: s.themes,
+      themes: s.themes, public_url: s.public_url,
     };
   }
 
@@ -373,7 +374,7 @@ export class KaraokeDO extends DurableObject {
       };
       return json({
         title: s.title, place: s.place, date_text: s.date_text,
-        checkin_open: s.checkin_open, walkins_open: s.walkins_open,
+        checkin_open: s.checkin_open, walkins_open: s.walkins_open, public_url: s.public_url,
         scene: pack(this.scene()), next: this.queue().slice(0, 2).map(pack),
         counts: this.counts(),
       });
@@ -414,6 +415,11 @@ export class KaraokeDO extends DurableObject {
         if ("title" in body) this.setSetting("title", clean(body.title, 60) || DEFAULTS.title);
         if ("place" in body) this.setSetting("place", clean(body.place, 60));
         if ("date_text" in body) this.setSetting("date_text", clean(body.date_text, 80));
+        if ("public_url" in body) {
+          const u = clean(body.public_url, 120);
+          if (u && !/^https?:\/\/[^\s]+\.[^\s]+$/.test(u)) return err("Adresse invalide : elle doit commencer par https://");
+          this.setSetting("public_url", u);
+        }
         if ("max_size" in body) {
           const n = Math.round(Number(body.max_size));
           if (!(n >= 1 && n <= 20)) return err("Taille d'équipe : entre 1 et 20.");

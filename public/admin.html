@@ -113,6 +113,8 @@
       <div class="panel stack">
         <h2>Lien d'inscription et QR code</h2>
         <p class="muted small" style="margin:0">Le même QR sert pour l'affiche (inscriptions) et le soir même (confirmation de présence, ajouts).</p>
+        <div><label for="s-url">Adresse publique <span class="muted">(celle de l'affiche, ex. https://rapido-event.fr/karaoke — vide = adresse Cloudflare)</span></label>
+          <div class="row"><input id="s-url" maxlength="120" placeholder="https://rapido-event.fr/karaoke"><button class="btn ghost" id="save-url" style="flex:0 0 auto">Enregistrer</button></div></div>
         <div class="share">
           <div id="share-qr" class="qrbox"></div>
           <div class="stack" style="flex:1">

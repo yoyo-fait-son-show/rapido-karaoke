@@ -320,10 +320,22 @@ function fillSettings() {
   $("#s-cap").value = s.cap; $("#s-max").value = s.max_size;
   themeDraft = s.themes.map((t) => ({ ...t }));
   renderThemeEditor();
-  const link = location.origin + "/";
+  $("#s-url").value = s.public_url || "";
+  renderShare();
+}
+function renderShare() {
+  const link = data.settings.public_url || location.origin + "/";
   $("#share-link").value = link;
   $("#share-qr").innerHTML = qrSvg(link, 5);
 }
+$("#save-url").addEventListener("click", async () => {
+  try {
+    await A("/api/admin/settings", { method: "POST", body: { public_url: $("#s-url").value.trim() } });
+    await loadData();
+    renderShare();
+    toast("Adresse enregistrée : le QR code est à jour");
+  } catch (err) { toast(err.message, true); }
+});
 $$("[data-set]").forEach((i) => i.addEventListener("change", async () => {
   try {
     await A("/api/admin/settings", { method: "POST", body: { [i.dataset.set]: i.checked } });
