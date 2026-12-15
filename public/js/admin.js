@@ -163,7 +163,7 @@ function renderList() {
 function renderThemes() {
   const p = data.pool, s = data.settings;
   let note = "";
-  if (!s.checkin_open) note = "La confirmation de présence est fermée : ouvre-la dans Réglages le soir même pour que les équipes entrent dans la roue.";
+  if (!s.checkin_open) note = "Avant la soirée : chaque case affiche le nombre d'équipes inscrites dans ce thème. Les boutons s'activeront le 15, quand tu passeras en mode soirée et que les équipes confirmeront leur présence.";
   else if (!p.total) note = "Personne de présent en attente pour l'instant.";
   else note = `${p.total} équipe${p.total > 1 ? "s" : ""} présente${p.total > 1 ? "s" : ""} dans la roue.`;
   if (p.auto === "attente") note += " Plus aucun inscrit en attente : la roue tire maintenant dans la liste d'attente.";
@@ -171,7 +171,12 @@ function renderThemes() {
   $("#pool-note").textContent = note;
   const html = s.themes.map((t) => {
     const cnt = t.joker ? p.total : (p.by_theme[t.id] || 0);
-    return `<button class="tbtn${t.joker ? " joker" : ""}" style="--c:${esc(t.color)}" data-pick="${esc(t.id)}"${cnt ? "" : " disabled"}>${esc(t.name)}<span class="cnt">${cnt ? `${cnt} équipe${cnt > 1 ? "s" : ""}` : "vide : relance"}</span></button>`;
+    const reg = data.groups.filter((g) => g.state !== "passe" && (t.joker || g.theme === t.id)).length;
+    let label;
+    if (!s.checkin_open) label = `${reg} inscrite${reg > 1 ? "s" : ""}`;
+    else if (cnt) label = `${cnt} présente${cnt > 1 ? "s" : ""} · ${reg} inscrite${reg > 1 ? "s" : ""}`;
+    else label = reg ? `0 présente sur ${reg} : relance` : "vide : relance";
+    return `<button class="tbtn${t.joker ? " joker" : ""}" style="--c:${esc(t.color)}" data-pick="${esc(t.id)}"${cnt ? "" : " disabled"}>${esc(t.name)}<span class="cnt">${label}</span></button>`;
   }).join("");
   if ($("#themes").innerHTML !== html) $("#themes").innerHTML = html;
 }
