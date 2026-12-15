@@ -83,7 +83,7 @@ async function search() {
       ? results.map((r) => `<div class="result"><strong>${esc(r.name)}</strong>${r.present
           ? `<button class="btn sm ghost" data-follow="${r.id}">Déjà là ✓</button>`
           : `<button class="btn sm green" data-checkin="${r.id}">On est là !</button>`}</div>`).join("")
-      : `<p class="muted small">Aucune équipe à ce nom. Vérifie l'orthographe, ou va voir la régie.</p>`;
+      : `<p class="muted small">Aucune équipe à ce nom. Vérifie l'orthographe${settings.walkins_open ? ", ou ajoute ton équipe avec le formulaire juste en dessous" : ", ou va voir la régie"}.</p>`;
   } catch (e) { toast(e.message, true); }
 }
 $("#results").addEventListener("click", async (e) => {
