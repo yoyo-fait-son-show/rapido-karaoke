@@ -1,0 +1,13 @@
+{
+  "name": "rapido-karaoke",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Karaoké XXL : inscriptions des équipes, présence le soir, tirage par thème et régie en direct",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}

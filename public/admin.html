@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Régie · Karaoké XXL</title>
+  <meta name="theme-color" content="#0c0a14">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <!-- Connexion -->
+  <main id="login" class="wrap hidden" style="max-width:420px">
+    <div class="center" style="margin:30px 0 18px"><div id="star"></div><h1 class="neon" style="font-size:52px">Régie</h1></div>
+    <form id="loginform" class="card stack">
+      <p id="login-hint" class="muted small" style="margin:0"></p>
+      <div><label for="pw">Mot de passe admin</label><input id="pw" type="password" autocomplete="current-password"></div>
+      <div id="pw2wrap" class="hidden"><label for="pw2">Confirme le mot de passe</label><input id="pw2" type="password" autocomplete="new-password"></div>
+      <button class="btn block" id="loginbtn">Entrer</button>
+    </form>
+  </main>
+
+  <!-- Admin -->
+  <div id="admin" class="hidden">
+    <div class="topbar">
+      <div class="brand"><span class="display" id="a-title">Karaoké XXL</span><span class="muted small">Régie</span></div>
+      <nav class="tabs">
+        <button class="tab active" data-tab="regie">Régie</button>
+        <button class="tab" data-tab="reglages">Réglages</button>
+        <a class="tab" href="/ecran" target="_blank" rel="noopener">Écran ↗</a>
+      </nav>
+      <div class="live"><span class="pulse"></span><span id="live-txt">En direct</span></div>
+    </div>
+
+    <!-- ============ RÉGIE ============ -->
+    <section id="tab-regie" class="grid">
+      <!-- Colonne inscriptions -->
+      <div class="col col-ins">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Inscriptions en temps réel</h2>
+            <div class="counts" id="counts"></div>
+          </div>
+          <div class="filters" id="filters">
+            <button class="f active" data-f="all">Toutes</button>
+            <button class="f" data-f="present">Présentes</button>
+            <button class="f" data-f="verify">Pistes à vérifier</button>
+            <button class="f" data-f="attente">Liste d'attente</button>
+            <button class="f" data-f="ajout">Ajouts</button>
+            <button class="f" data-f="passe">Passées</button>
+          </div>
+          <input id="q" class="search" placeholder="Rechercher une équipe, une chanson, un artiste…">
+          <div id="list" class="list"></div>
+        </div>
+      </div>
+
+      <!-- Colonne scène -->
+      <div class="col col-scene">
+        <div class="panel">
+          <div class="panel-head"><h2>🎤 L'équipe qui chante</h2></div>
+          <div id="scene"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>⏳ Les 2 équipes qui se préparent</h2></div>
+          <div id="prep"></div>
+          <div id="more" class="small muted" style="margin-top:8px"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>🎡 La roue est tombée sur…</h2></div>
+          <div id="pool-note" class="small muted" style="margin-bottom:10px"></div>
+          <div id="themes" class="theme-grid"></div>
+          <div id="picked" class="hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RÉGLAGES ============ -->
+    <section id="tab-reglages" class="settings hidden">
+      <div class="panel stack">
+        <h2>Ouvertures</h2>
+        <label class="toggle"><input type="checkbox" data-set="inscriptions_open"><span></span><div><strong>Inscriptions en ligne</strong><div class="muted small">À ouvrir avec l'affiche, à fermer le mercredi 13 au soir.</div></div></label>
+        <label class="toggle"><input type="checkbox" data-set="checkin_open"><span></span><div><strong>Confirmation de présence (le soir)</strong><div class="muted small">Les équipes confirment qu'elles sont là, par leur lien ou le QR code sur place.</div></div></label>
+        <label class="toggle"><input type="checkbox" data-set="walkins_open"><span></span><div><strong>Ajouts sur place</strong><div class="muted small">Les non-inscrits peuvent s'ajouter à la liste du soir (avec la confirmation de présence ouverte).</div></div></label>
+        <label class="toggle"><input type="checkbox" data-set="include_waitlist"><span></span><div><strong>La roue tire aussi dans la liste d'attente</strong><div class="muted small">Sinon, elle la prend d'elle-même quand plus aucun inscrit présent n'attend.</div></div></label>
+        <label class="toggle"><input type="checkbox" data-set="include_walkins"><span></span><div><strong>La roue tire aussi dans les ajouts sur place</strong><div class="muted small">Sinon, ils passent d'eux-mêmes en dernier.</div></div></label>
+      </div>
+
+      <div class="panel stack">
+        <h2>La soirée</h2>
+        <div><label>Titre</label><input id="s-title" maxlength="60"></div>
+        <div class="row">
+          <div><label>Lieu</label><input id="s-place" maxlength="60"></div>
+          <div><label>Date et heure (texte affiché)</label><input id="s-date" maxlength="80"></div>
+        </div>
+        <div class="row">
+          <div><label>Nombre de places (équipes)</label><input id="s-cap" type="number" min="1" max="300"></div>
+          <div><label>Chanteurs max par équipe</label><input id="s-max" type="number" min="1" max="20"></div>
+        </div>
+        <button class="btn" id="save-infos">Enregistrer</button>
+      </div>
+
+      <div class="panel stack">
+        <h2>Les thèmes de la roue</h2>
+        <p class="muted small" style="margin:0">Mets exactement les mêmes cases que sur ta roue. La case Joker tire une équipe dans n'importe quel thème ; elle n'est pas proposée à l'inscription.</p>
+        <div id="theme-editor" class="theme-editor"></div>
+        <div class="row"><button class="btn ghost" id="add-theme">+ Ajouter un thème</button><button class="btn" id="save-themes">Enregistrer les thèmes</button></div>
+      </div>
+
+      <div class="panel stack">
+        <h2>Lien d'inscription et QR code</h2>
+        <p class="muted small" style="margin:0">Le même QR sert pour l'affiche (inscriptions) et le soir même (confirmation de présence, ajouts).</p>
+        <div class="share">
+          <div id="share-qr" class="qrbox"></div>
+          <div class="stack" style="flex:1">
+            <input id="share-link" readonly>
+            <div class="row"><button class="btn ghost" id="copy-link">Copier le lien</button><button class="btn ghost" id="dl-qr">Télécharger le QR (PNG)</button></div>
+            <a class="btn" id="export" href="#">Exporter les chansons (Excel / CSV)</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel stack">
+        <h2>Mot de passe admin</h2>
+        <div class="row"><input id="new-pw" type="password" placeholder="Nouveau mot de passe (6 caractères min.)"><button class="btn ghost" id="change-pw" style="flex:0 0 auto">Changer</button></div>
+      </div>
+
+      <div class="panel stack danger">
+        <h2>Après la soirée</h2>
+        <p class="muted small" style="margin:0">Efface toutes les inscriptions (noms, chansons, contacts). Les réglages et les thèmes restent. Exporte d'abord si tu veux garder la liste.</p>
+        <div class="row"><input id="reset-confirm" placeholder="Tape EFFACER"><button class="btn red" id="reset" style="flex:0 0 auto">Tout effacer</button></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/js/vendor/qrcode.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

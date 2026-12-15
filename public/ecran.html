@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Écran · Karaoké XXL</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/base.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    body { cursor: none; }
+    .screen { height: 100vh; display: grid; grid-template-columns: 1.35fr 1fr; gap: 3vw; padding: 4vh 4vw; }
+    .head { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.6vw; }
+    .head .star-logo { width: 5vw; height: 5vw; }
+    .head h1 { font-size: 6vw; }
+    .head .sub { color: var(--muted); font-size: 1.6vw; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; }
+    .label { font-family: "Bebas", sans-serif; font-size: 2.6vw; letter-spacing: .06em; color: var(--muted); }
+    .scene { border-radius: 2vw; padding: 3vw; background: linear-gradient(135deg, rgba(255,61,139,.25), rgba(255,207,74,.1)); border: 2px solid rgba(255,61,139,.5); box-shadow: 0 0 60px rgba(255,61,139,.25); display: flex; flex-direction: column; justify-content: center; }
+    .scene .nm { font-family: "Bebas", sans-serif; font-size: 7.5vw; line-height: .9; }
+    .scene .sg { font-size: 2.6vw; font-weight: 600; margin-top: 1.4vh; }
+    .scene .ar { color: var(--muted); }
+    .scene .th { margin-top: 2.4vh; font-size: 1.6vw; display: flex; gap: 1vw; flex-wrap: wrap; }
+    .scene .th .chip { font-size: 1.5vw; padding: .5vh 1vw; }
+    .scene .th .dot { width: 1.1vw; height: 1.1vw; }
+    .side { display: flex; flex-direction: column; gap: 2.4vh; min-height: 0; }
+    .prep { border-radius: 1.4vw; padding: 2vh 1.8vw; background: var(--card); border: 1px solid var(--line); display: grid; grid-template-columns: 4vw 1fr; align-items: center; gap: .4vh 1.2vw; }
+    .prep .rk { grid-row: span 2; font-family: "Bebas", sans-serif; font-size: 5vw; color: var(--gold); text-align: center; }
+    .prep .nm { font-family: "Bebas", sans-serif; font-size: 3.4vw; line-height: 1; }
+    .prep .sg { color: var(--muted); font-size: 1.5vw; }
+    .prep.empty { display: block; text-align: center; color: var(--muted); font-size: 1.6vw; border-style: dashed; }
+    .qr { margin-top: auto; display: flex; align-items: center; gap: 1.4vw; background: var(--card); border: 1px solid var(--line); border-radius: 1.4vw; padding: 1.6vh 1.4vw; }
+    .qr .box { width: 9vw; background: #fff; border-radius: .8vw; padding: .5vw; flex: 0 0 auto; }
+    .qr .t { font-size: 1.5vw; } .qr .t strong { font-size: 1.9vw; display: block; color: var(--gold); }
+    .idle { display: flex; align-items: center; justify-content: center; text-align: center; }
+    .idle .nm { font-size: 5vw; }
+    #go { position: fixed; inset: 0; background: rgba(12,10,20,.92); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; cursor: pointer; z-index: 5; }
+  </style>
+</head>
+<body>
+  <div id="go"><div class="display" style="font-size:48px">Écran de la soirée</div><div class="muted">Clique pour passer en plein écran</div></div>
+  <div class="screen">
+    <div class="head"><div id="star"></div><div><h1 class="neon" id="title">Karaoké XXL</h1><div class="sub" id="sub"></div></div></div>
+    <div>
+      <div class="label">🎤 Sur scène</div>
+      <div id="scene" class="scene idle" style="height:calc(100% - 4vw)"></div>
+    </div>
+    <div class="side">
+      <div class="label">⏳ Préparez-vous</div>
+      <div id="prep" class="stack"></div>
+      <div class="qr" id="qr"></div>
+    </div>
+  </div>
+  <script src="/js/vendor/qrcode.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    $("#star").innerHTML = STAR_SVG;
+    $("#go").onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); $("#go").remove(); };
+    let lastKey = "";
+    async function tick() {
+      let d;
+      try { d = await api("/api/screen"); } catch { return; }
+      $("#title").textContent = d.title;
+      $("#sub").textContent = d.place + " · " + d.date_text;
+      const key = JSON.stringify([d.scene, d.next, d.checkin_open, d.walkins_open]);
+      if (key === lastKey) return;
+      lastKey = key;
+      const sc = $("#scene");
+      if (d.scene) {
+        sc.className = "scene pop";
+        sc.innerHTML = `<div class="nm neon">${esc(d.scene.name)}</div>
+          <div class="sg">« ${esc(d.scene.title)} » <span class="ar">— ${esc(d.scene.artist)}</span></div>
+          <div class="th">${themeChip(d.scene.theme_name, d.scene.theme_color)}${d.scene.costume ? `<span class="chip">👗 ${esc(d.scene.costume)}</span>` : ""}</div>`;
+      } else {
+        sc.className = "scene idle";
+        sc.innerHTML = `<div><div class="nm display">La roue va tourner…</div><div class="sg ar">Quel thème va tomber ?</div></div>`;
+      }
+      $("#prep").innerHTML = [0, 1].map((i) => {
+        const g = d.next[i];
+        if (!g) return `<div class="prep empty">${i === 0 ? "Prochaine équipe : au prochain tour de roue" : "&nbsp;"}</div>`;
+        return `<div class="prep pop"><div class="rk">${i + 1}</div><div class="nm">${esc(g.name)}</div><div class="sg">${esc(g.title)} — ${esc(g.artist)}</div></div>`;
+      }).join("");
+      const link = location.origin + "/";
+      $("#qr").innerHTML = d.checkin_open
+        ? `<div class="box">${qrSvg(link, 4)}</div><div class="t"><strong>Vous êtes inscrits ?</strong>Scannez et confirmez votre présence pour entrer dans la roue.${d.walkins_open ? "<br>Pas inscrits ? Ajoutez-vous à la liste du soir." : ""}</div>`
+        : `<div class="box">${qrSvg(link, 4)}</div><div class="t"><strong>Envie de chanter ?</strong>Scannez pour vous inscrire.</div>`;
+    }
+    tick();
+    setInterval(tick, 2000);
+  </script>
+</body>
+</html>

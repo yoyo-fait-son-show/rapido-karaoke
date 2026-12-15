@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mon équipe · Karaoké XXL</title>
+  <meta name="theme-color" content="#0c0a14">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/base.css">
+  <style>
+    header { text-align: center; padding: 10px 0 14px; }
+    header h1 { font-size: 44px; }
+    .team { font-family: "Bebas", sans-serif; font-size: 46px; line-height: .95; }
+    .song { font-size: 19px; font-weight: 600; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; }
+    .big-state { font-family: "Bebas", sans-serif; font-size: 38px; line-height: 1; }
+    .codebox { font-family: "Bebas", sans-serif; font-size: 34px; letter-spacing: .12em; color: var(--gold); }
+    dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+    dt { color: var(--muted); font-size: 14px; } dd { margin: 0; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div id="star"></div>
+      <h1 class="neon" id="title">Karaoké XXL</h1>
+      <div class="muted small" id="date"></div>
+    </header>
+    <div id="loading" class="center muted">Chargement…</div>
+    <div id="app" class="stack hidden"></div>
+  </main>
+  <script src="/js/vendor/qrcode.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/groupe.js"></script>
+</body>
+</html>

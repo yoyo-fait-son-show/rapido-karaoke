@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Karaoké XXL · Inscription</title>
+  <meta name="theme-color" content="#0c0a14">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/base.css">
+  <style>
+    header { text-align: center; padding: 18px 0 8px; }
+    header .place { font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; color: var(--muted); margin-top: 10px; }
+    header .date { font-family: "Bebas", sans-serif; font-size: 26px; color: var(--gold); margin-top: 2px; }
+    .pitch { text-align: center; font-size: 17px; margin: 14px 0 22px; }
+    .places { display: flex; justify-content: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .result { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
+    .result + .result { margin-top: 8px; }
+    .divider { text-align: center; color: var(--muted); margin: 26px 0 16px; font-size: 14px; }
+    .hp { position: absolute; left: -5000px; }
+    .big-state { font-family: "Bebas", sans-serif; font-size: 40px; line-height: 1; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div id="star"></div>
+      <h1 class="neon" id="title">Karaoké XXL</h1>
+      <div class="place" id="place"></div>
+      <div class="date" id="date"></div>
+    </header>
+
+    <div id="loading" class="center muted" style="margin-top:30px">Chargement…</div>
+
+    <!-- Lien vers son inscription si déjà faite sur ce téléphone -->
+    <div id="mine" class="notice hidden" style="margin-bottom:16px"></div>
+
+    <!-- Le soir : retrouver son équipe -->
+    <section id="night" class="hidden">
+      <div class="card stack">
+        <h2>Vous êtes inscrits ?</h2>
+        <p class="muted small" style="margin:0">Tape le nom de ton équipe et confirme que vous êtes là. Sans ça, la roue ne peut pas vous tirer.</p>
+        <input id="search" placeholder="Nom de ton équipe" autocomplete="off">
+        <div id="results"></div>
+        <div id="lite" class="hidden"></div>
+      </div>
+    </section>
+
+    <!-- Formulaire : inscription en amont OU ajout sur place -->
+    <section id="signup" class="hidden">
+      <div id="walkin-head" class="hidden">
+        <div class="divider">— Pas inscrits ? —</div>
+        <h2 class="center">Ajoutez-vous à la liste du soir</h2>
+        <p class="pitch muted">Les ajouts passent après les inscrits, s'il reste du temps.</p>
+      </div>
+      <div id="signup-head">
+        <p class="pitch">Monte sur scène avec ta bande, <strong class="gold">déguisée en hommage à ta chanson</strong>.<br><span class="muted">C'est la roue qui décide quand vous chantez.</span></p>
+        <div class="places" id="places"></div>
+      </div>
+      <form id="form" class="card stack" novalidate>
+        <div>
+          <label for="name">Nom de l'équipe <span class="muted">(ou ton prénom si tu chantes seul·e)</span></label>
+          <input id="name" maxlength="40" required placeholder="Ex : Les Divas du 19e">
+        </div>
+        <div class="row">
+          <div style="flex:0 0 38%">
+            <label for="size">Chanteurs</label>
+            <select id="size"></select>
+          </div>
+          <div>
+            <label for="theme">Thème de la chanson</label>
+            <select id="theme" required></select>
+          </div>
+        </div>
+        <div>
+          <label for="songtitle">Titre de la chanson</label>
+          <input id="songtitle" maxlength="80" required placeholder="Ex : Dancing Queen">
+        </div>
+        <div>
+          <label for="artist">Artiste</label>
+          <input id="artist" maxlength="60" required placeholder="Ex : ABBA">
+        </div>
+        <div>
+          <label for="costume">Votre déguisement <span class="muted">(en hommage à la chanson)</span></label>
+          <input id="costume" maxlength="140" placeholder="Ex : paillettes, pattes d'eph et perruques blondes">
+        </div>
+        <div>
+          <label for="contact">Téléphone ou e-mail <span class="muted">(facultatif, seulement si ta chanson doit changer)</span></label>
+          <input id="contact" maxlength="80" autocomplete="tel">
+        </div>
+        <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn pink block xl" id="submit" type="submit">Je m'inscris</button>
+        <p class="muted small center" style="margin:0">Une chanson ne peut être prise qu'une fois. Tes infos servent uniquement pour cette soirée et sont effacées après.</p>
+      </form>
+    </section>
+
+    <section id="closed" class="hidden">
+      <div class="card center stack">
+        <h2>Inscriptions fermées</h2>
+        <p class="muted" style="margin:0">Rendez-vous le soir du karaoké. Si tu es inscrit, garde bien ton lien.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/vendor/qrcode.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/index.js"></script>
+</body>
+</html>
