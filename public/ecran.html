@@ -80,7 +80,7 @@
         if (!g) return `<div class="prep empty">${i === 0 ? "Prochaine équipe : au prochain tour de roue" : "&nbsp;"}</div>`;
         return `<div class="prep pop"><div class="rk">${i + 1}</div><div class="nm">${esc(g.name)}</div><div class="sg">${esc(g.title)} — ${esc(g.artist)}</div></div>`;
       }).join("");
-      const link = d.public_url || location.origin + "/";
+      const link = location.origin + "/";
       $("#qr").innerHTML = d.checkin_open
         ? `<div class="box">${qrSvg(link, 4)}</div><div class="t"><strong>Vous êtes inscrits ?</strong>Scannez et confirmez votre présence pour entrer dans la roue.${d.walkins_open ? "<br>Pas inscrits ? Ajoutez-vous à la liste du soir." : ""}</div>`
         : `<div class="box">${qrSvg(link, 4)}</div><div class="t"><strong>Envie de chanter ?</strong>Scannez pour vous inscrire.</div>`;
