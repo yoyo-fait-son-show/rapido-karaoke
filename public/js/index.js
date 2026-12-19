@@ -18,9 +18,8 @@ async function load() {
 
   // Formulaire
   $("#size").innerHTML = Array.from({ length: settings.max_size }, (_, i) =>
-    `<option value="${i + 1}"${i === 1 ? " selected" : ""}>${i + 1}</option>`).join("");
-  $("#theme").innerHTML = `<option value="">Choisir…</option>` + settings.themes.filter((t) => !t.joker)
-    .map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+    `<option value="${i + 1}">${i === 0 ? "Seul·e" : (i + 1) + " (en équipe)"}</option>`).join("");
+  $("#perk").textContent = settings.costume_perk ? "🎁 " + settings.costume_perk : "";
 
   const code = localStorage.getItem("rk_code");
   if (code) {
@@ -55,7 +54,7 @@ $("#form").addEventListener("submit", async (e) => {
     const r = await api("/api/register", {
       method: "POST",
       body: {
-        name: $("#name").value, size: $("#size").value, theme: $("#theme").value,
+        name: $("#name").value, size: $("#size").value,
         title: $("#songtitle").value, artist: $("#artist").value,
         costume: $("#costume").value, contact: $("#contact").value, website: $("#website").value,
       },
@@ -92,7 +91,7 @@ $("#results").addEventListener("click", async (e) => {
   if (c) {
     try {
       await api("/api/checkin-by-id", { method: "POST", body: { id: Number(c.dataset.checkin) } });
-      toast("C'est noté, vous êtes dans la roue !");
+      toast("C'est noté, vous êtes dans le tirage !");
       follow(Number(c.dataset.checkin));
     } catch (err) { toast(err.message, true); }
   } else if (f) {
@@ -123,7 +122,8 @@ function liteHtml(s) {
   if (s.state === "scene") state = `<div class="big-state pink neon">C'est à vous ! 🎤</div>`;
   else if (s.state === "file") state = `<div class="big-state gold">Préparez-vous !</div><p style="margin:6px 0 0">Vous passez en <strong>${s.queue_rank === 1 ? "prochain" : s.queue_rank + "ᵉ position"}</strong>. Rapprochez-vous de la scène.</p>`;
   else if (s.state === "passe") state = `<div class="big-state">Merci les stars ⭐</div>`;
-  else if (s.present) state = `<div class="big-state">Vous êtes dans la roue 🎡</div><p class="muted" style="margin:6px 0 0">Restez dans le coin, votre thème peut tomber à tout moment.</p>`;
+  else if (s.state === "duel") state = `<div class="big-state pink neon">Duel ! ⚔️</div><p style="margin:6px 0 0">Vous êtes tirés au sort : venez vite près de la scène gagner votre place.</p>`;
+  else if (s.present) state = `<div class="big-state">Vous êtes dans le tirage ⚔️</div><p class="muted" style="margin:6px 0 0">Restez dans le coin : vous pouvez être appelés en duel à tout moment.</p>`;
   else state = `<div class="big-state">Pas encore confirmés</div>`;
   return `<div class="notice ok pop"><div class="small muted">${esc(s.name)}</div>${state}<p class="small muted" style="margin:8px 0 0">Cette page se met à jour toute seule.</p></div>`;
 }

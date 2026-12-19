@@ -18,6 +18,10 @@
     .divider { text-align: center; color: var(--muted); margin: 26px 0 16px; font-size: 14px; }
     .hp { position: absolute; left: -5000px; }
     .big-state { font-family: "Bebas", sans-serif; font-size: 40px; line-height: 1; }
+    .perks { display: grid; gap: 10px; margin: 0 0 18px; }
+    .perk { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+    .perk > span { font-size: 24px; line-height: 1.1; }
+    #perk:not(:empty) { display: block; margin-top: 4px; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -38,8 +42,8 @@
     <section id="night" class="hidden">
       <div class="card stack">
         <h2>Vous êtes inscrits ?</h2>
-        <p class="muted small" style="margin:0">Tape le nom de ton équipe et confirme que vous êtes là. Sans ça, la roue ne peut pas vous tirer.</p>
-        <input id="search" placeholder="Nom de ton équipe" autocomplete="off">
+        <p class="muted small" style="margin:0">Tape ton prénom ou le nom de ton équipe et confirme que vous êtes là. Sans ça, vous ne pouvez pas être tirés au sort pour un duel.</p>
+        <input id="search" placeholder="Prénom ou nom d'équipe" autocomplete="off">
         <div id="results"></div>
         <div id="lite" class="hidden"></div>
       </div>
@@ -53,23 +57,22 @@
         <p class="pitch muted">Les ajouts passent après les inscrits, s'il reste du temps.</p>
       </div>
       <div id="signup-head">
-        <p class="pitch">Monte sur scène avec ta bande, <strong class="gold">déguisée en hommage à ta chanson</strong>.<br><span class="muted">C'est la roue qui décide quand vous chantez.</span></p>
+        <p class="pitch">Inscris-toi avec ta chanson, <strong class="gold">seul·e ou en équipe</strong>.<br>Le soir même, <strong>gagne ta place en duel</strong> pour la chanter en entier !</p>
+        <div class="perks">
+          <div class="perk"><span>⚔️</span><div><strong>Gagne ta place</strong><br><span class="muted">2 inscrits tirés au sort, une épreuve tirée à la roue : le gagnant prend le micro.</span></div></div>
+          <div class="perk"><span>⭐</span><div><strong>Viens déguisé·e</strong><br><span class="muted">Grand défilé des déguisés en fin de soirée, même si tu ne chantes pas. Et 2 fois plus de chances d'être tiré au sort.</span><span id="perk" class="gold"></span></div></div>
+          <div class="perk"><span>🎤</span><div><strong>Final tous ensemble</strong><br><span class="muted">La soirée se termine par une chanson chantée par toute la salle.</span></div></div>
+        </div>
         <div class="places" id="places"></div>
       </div>
       <form id="form" class="card stack" novalidate>
         <div>
-          <label for="name">Nom de l'équipe <span class="muted">(ou ton prénom si tu chantes seul·e)</span></label>
-          <input id="name" maxlength="40" required placeholder="Ex : Les Divas du 19e">
+          <label for="name">Ton prénom ou le nom de ton équipe</label>
+          <input id="name" maxlength="40" required placeholder="Ex : Léa, ou Les Divas du 19e">
         </div>
-        <div class="row">
-          <div style="flex:0 0 38%">
-            <label for="size">Chanteurs</label>
-            <select id="size"></select>
-          </div>
-          <div>
-            <label for="theme">Thème de la chanson</label>
-            <select id="theme" required></select>
-          </div>
+        <div>
+          <label for="size">Vous chantez à combien ?</label>
+          <select id="size"></select>
         </div>
         <div>
           <label for="songtitle">Titre de la chanson</label>
@@ -80,7 +83,7 @@
           <input id="artist" maxlength="60" required placeholder="Ex : ABBA">
         </div>
         <div>
-          <label for="costume">Votre déguisement <span class="muted">(en hommage à la chanson)</span></label>
+          <label for="costume">Ton déguisement <span class="muted">(facultatif, en hommage à ta chanson)</span></label>
           <input id="costume" maxlength="140" placeholder="Ex : paillettes, pattes d'eph et perruques blondes">
         </div>
         <div>
@@ -88,7 +91,7 @@
           <input id="contact" maxlength="80" autocomplete="tel">
         </div>
         <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn pink block xl" id="submit" type="submit">Je m'inscris</button>
+        <button class="btn pink block xl" id="submit" type="submit">Je m'inscris avec ma chanson</button>
         <p class="muted small center" style="margin:0">Une chanson ne peut être prise qu'une fois. Tes infos servent uniquement pour cette soirée et sont effacées après.</p>
       </form>
     </section>

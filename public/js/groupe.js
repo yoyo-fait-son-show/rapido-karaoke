@@ -24,15 +24,17 @@ async function load() {
 
 function stateBlock(g, s) {
   if (g.state === "scene") return `<div class="notice ok pop"><div class="big-state pink neon">C'est à vous ! 🎤</div><p style="margin:6px 0 0">Montez sur scène, la salle vous attend.</p></div>`;
-  if (g.state === "file") return `<div class="notice pop"><div class="big-state gold">Préparez-vous !</div><p style="margin:6px 0 0">Vous passez en <strong>${g.queue_rank === 1 ? "prochain" : g.queue_rank + "ᵉ position"}</strong>. Rapprochez-vous de la scène et finissez les costumes.</p></div>`;
+  if (g.state === "duel") return `<div class="notice ok pop"><div class="big-state pink neon">Duel ! ⚔️</div><p style="margin:6px 0 0">Vous êtes tirés au sort${g.duel_with ? ` contre <strong>${esc(g.duel_with)}</strong>` : ""}. Venez vite près de la scène gagner votre place !${g.duel_epreuve ? `<br>Épreuve : <strong>${esc(g.duel_epreuve)}</strong>` : ""}</p></div>`;
+  if (g.state === "file") return `<div class="notice pop"><div class="big-state gold">Place gagnée ! 🏆</div><p style="margin:6px 0 0">Vous chantez <strong>${g.queue_rank === 1 ? "juste après" : "en " + g.queue_rank + "ᵉ position"}</strong>. Restez près de la scène.</p></div>`;
   if (g.state === "passe") return `<div class="notice ok"><div class="big-state">Merci les stars ⭐</div><p style="margin:6px 0 0">Vous avez chanté. Profitez de la suite de la soirée !</p></div>`;
   if (s.checkin_open) {
-    if (!g.present) return `<div class="notice"><div class="big-state">Vous êtes arrivés ?</div><p style="margin:6px 0 12px">Confirmez votre présence pour entrer dans la roue.</p><button class="btn green block xl" id="checkin">On est là !</button></div>`;
-    if (g.status === "ajout") return `<div class="notice ok"><div class="big-state">Vous êtes sur la liste du soir</div><p class="muted" style="margin:6px 0 0">Les ajouts passent après les inscrits, s'il reste du temps. Restez dans le coin !</p></div>`;
-    return `<div class="notice ok"><div class="big-state">Vous êtes dans la roue 🎡</div><p class="muted" style="margin:6px 0 0">Restez dans le coin : votre thème peut tomber à tout moment.</p></div>`;
+    if (!g.present) return `<div class="notice"><div class="big-state">Vous êtes arrivés ?</div><p style="margin:6px 0 12px">Confirmez votre présence pour entrer dans le tirage des duels.</p><button class="btn green block xl" id="checkin">On est là !</button></div>`;
+    const lost = g.duels_lost ? `<p class="small" style="margin:8px 0 0">Duel perdu ${g.duels_lost > 1 ? g.duels_lost + " fois" : ""}… mais vous restez dans le tirage, votre revanche peut tomber à tout moment !</p>` : "";
+    if (g.status === "ajout") return `<div class="notice ok"><div class="big-state">Vous êtes sur la liste du soir</div><p class="muted" style="margin:6px 0 0">Les ajouts entrent dans le tirage après les inscrits, s'il reste du temps. Restez dans le coin !</p>${lost}</div>`;
+    return `<div class="notice ok"><div class="big-state">Vous êtes dans le tirage ⚔️</div><p class="muted" style="margin:6px 0 0">Restez dans le coin : vous pouvez être appelés en duel à tout moment. Gagnez-le et vous chantez votre chanson en entier !</p>${lost}</div>`;
   }
   if (g.status === "attente") return `<div class="notice"><div class="big-state gold">Liste d'attente n°${g.wait_rank}</div><p class="muted" style="margin:6px 0 0">Si une équipe se désiste, vous montez automatiquement. Le soir même, venez quand même : les absents laissent souvent leur place.</p></div>`;
-  return `<div class="notice ok"><div class="big-state">Vous êtes inscrits ✨</div><p class="muted" style="margin:6px 0 0">Le soir du karaoké, ouvrez cette page en arrivant et confirmez votre présence.</p></div>`;
+  return `<div class="notice ok"><div class="big-state">Vous êtes inscrits ✨</div><p class="muted" style="margin:6px 0 0">Le soir du karaoké, ouvrez cette page en arrivant et confirmez votre présence. Ensuite, il faudra gagner votre place en duel pour chanter !</p>${s.costume_perk ? `<p class="small gold" style="margin:8px 0 0">⭐ Déguisés : ${esc(s.costume_perk)}</p>` : ""}</div>`;
 }
 
 function trackBlock(g) {
@@ -52,8 +54,8 @@ function render() {
     <div class="card stack">
       <div class="team">${esc(g.name)}</div>
       <div class="song">« ${esc(g.title)} » <span class="muted">— ${esc(g.artist)}</span></div>
-      <div class="meta">${themeChip(g.theme_name, g.theme_color)}<span class="chip">${g.size} chanteur${g.size > 1 ? "s" : ""}</span></div>
-      ${g.costume ? `<p style="margin:0"><span class="muted">Déguisement :</span> ${esc(g.costume)}</p>` : `<p class="muted small" style="margin:0">Pas encore d'idée de déguisement ? Pensez-y : venez en hommage à votre chanson !</p>`}
+      <div class="meta"><span class="chip">${g.size === 1 ? "En solo" : g.size + " chanteurs"}</span>${g.costumed ? `<span class="chip warn">⭐ Déguisé</span>` : ""}</div>
+      ${g.costume ? `<p style="margin:0"><span class="muted">Déguisement :</span> ${esc(g.costume)}</p>` : `<p class="muted small" style="margin:0">Pas encore d'idée de déguisement ? Venez en hommage à votre chanson : défilé des déguisés en fin de soirée, et 2 fois plus de chances d'être tirés au sort !</p>`}
       <div>${trackBlock(g)}</div>
       ${g.can_edit && g.state === "libre" ? `<button class="btn ghost block" id="edit">Modifier</button>` : ""}
     </div>
@@ -75,7 +77,7 @@ function render() {
   });
   on("copy", async () => { try { await navigator.clipboard.writeText(link); toast("Lien copié"); } catch { prompt("Copie ce lien :", link); } });
   on("checkin", async () => {
-    try { await api(`/api/group/${code}/checkin`, { method: "POST" }); toast("C'est noté, vous êtes dans la roue !"); load(); }
+    try { await api(`/api/group/${code}/checkin`, { method: "POST" }); toast("C'est noté, vous êtes dans le tirage !"); load(); }
     catch (e) { toast(e.message, true); }
   });
   on("cancel", async () => {
@@ -96,10 +98,7 @@ function openEdit() {
     <h3>Modifier l'inscription</h3>
     <div><label>Titre de la chanson</label><input id="e-title" maxlength="80" value="${esc(g.title)}"></div>
     <div><label>Artiste</label><input id="e-artist" maxlength="60" value="${esc(g.artist)}"></div>
-    <div class="row">
-      <div style="flex:0 0 38%"><label>Chanteurs</label><select id="e-size">${Array.from({ length: s.max_size }, (_, i) => `<option${i + 1 === g.size ? " selected" : ""}>${i + 1}</option>`).join("")}</select></div>
-      <div><label>Thème</label><select id="e-theme">${s.themes.filter((t) => !t.joker).map((t) => `<option value="${esc(t.id)}"${t.id === g.theme ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div>
-    </div>
+    <div><label>Vous chantez à combien ?</label><select id="e-size">${Array.from({ length: s.max_size }, (_, i) => `<option value="${i + 1}"${i + 1 === g.size ? " selected" : ""}>${i === 0 ? "Seul·e" : (i + 1) + " (en équipe)"}</option>`).join("")}</select></div>
     <div><label>Déguisement</label><input id="e-costume" maxlength="140" value="${esc(g.costume)}"></div>
     <div><label>Téléphone ou e-mail <span class="muted">(facultatif)</span></label><input id="e-contact" maxlength="80" value="${esc(g.contact)}"></div>
     <div class="row"><button type="button" class="btn ghost" id="e-cancel">Annuler</button><button class="btn pink" type="submit">Enregistrer</button></div>
@@ -111,7 +110,7 @@ function openEdit() {
     try {
       await api(`/api/group/${code}/update`, { method: "POST", body: {
         title: $("#e-title").value, artist: $("#e-artist").value, size: $("#e-size").value,
-        theme: $("#e-theme").value, costume: $("#e-costume").value, contact: $("#e-contact").value } });
+        costume: $("#e-costume").value, contact: $("#e-contact").value } });
       editing = false;
       toast("Modifications enregistrées");
       load();

@@ -49,9 +49,10 @@
             <button class="f" data-f="verify">Pistes à vérifier</button>
             <button class="f" data-f="attente">Liste d'attente</button>
             <button class="f" data-f="ajout">Ajouts</button>
+            <button class="f" data-f="costumed">⭐ Déguisés</button>
             <button class="f" data-f="passe">Passées</button>
           </div>
-          <input id="q" class="search" placeholder="Rechercher une équipe, une chanson, un artiste…">
+          <input id="q" class="search" placeholder="Rechercher un nom, une chanson, un artiste…">
           <div id="list" class="list"></div>
         </div>
       </div>
@@ -59,21 +60,19 @@
       <!-- Colonne scène -->
       <div class="col col-scene">
         <div class="panel">
-          <div class="panel-head"><h2>🎤 L'équipe qui chante</h2></div>
+          <div class="panel-head"><h2>🎤 Sur scène</h2></div>
           <div id="scene"></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head"><h2>⏳ Les 2 équipes qui se préparent</h2></div>
-          <div id="prep"></div>
-          <div id="more" class="small muted" style="margin-top:8px"></div>
+        <div class="panel duel-panel">
+          <div class="panel-head"><h2>⚔️ Duel : gagne ta place</h2></div>
+          <div id="pool-note" class="small muted" style="margin-bottom:10px"></div>
+          <div id="duel"></div>
         </div>
 
         <div class="panel">
-          <div class="panel-head"><h2>🎡 La roue est tombée sur…</h2></div>
-          <div id="pool-note" class="small muted" style="margin-bottom:10px"></div>
-          <div id="themes" class="theme-grid"></div>
-          <div id="picked" class="hidden"></div>
+          <div class="panel-head"><h2>🏆 Place gagnée · à suivre</h2></div>
+          <div id="prep"></div>
         </div>
       </div>
     </section>
@@ -83,10 +82,10 @@
       <div class="panel stack">
         <h2>Ouvertures</h2>
         <label class="toggle"><input type="checkbox" data-set="inscriptions_open"><span></span><div><strong>Inscriptions en ligne</strong><div class="muted small">À ouvrir avec l'affiche, à fermer le mercredi 13 au soir.</div></div></label>
-        <label class="toggle"><input type="checkbox" data-set="checkin_open"><span></span><div><strong>Mode soirée : confirmation de présence</strong><div class="muted small">⚠️ À activer seulement le 15 janvier. La page d'accueil passe en « Vous êtes inscrits ? » et le formulaire d'inscription disparaît (sauf si les ajouts sur place sont ouverts).</div></div></label>
+        <label class="toggle"><input type="checkbox" data-set="checkin_open"><span></span><div><strong>Mode soirée : confirmation de présence</strong><div class="muted small">⚠️ À activer seulement le 15 janvier. La page d'accueil passe en « Vous êtes inscrits ? » et le formulaire d'inscription disparaît (sauf si les ajouts sur place sont ouverts). Seules les équipes présentes peuvent être tirées en duel.</div></div></label>
         <label class="toggle"><input type="checkbox" data-set="walkins_open"><span></span><div><strong>Ajouts sur place</strong><div class="muted small">Les non-inscrits peuvent s'ajouter à la liste du soir (avec la confirmation de présence ouverte).</div></div></label>
-        <label class="toggle"><input type="checkbox" data-set="include_waitlist"><span></span><div><strong>La roue tire aussi dans la liste d'attente</strong><div class="muted small">Sinon, elle la prend d'elle-même quand plus aucun inscrit présent n'attend.</div></div></label>
-        <label class="toggle"><input type="checkbox" data-set="include_walkins"><span></span><div><strong>La roue tire aussi dans les ajouts sur place</strong><div class="muted small">Sinon, ils passent d'eux-mêmes en dernier.</div></div></label>
+        <label class="toggle"><input type="checkbox" data-set="include_waitlist"><span></span><div><strong>Les duels tirent aussi dans la liste d'attente</strong><div class="muted small">Sinon, elle entre d'elle-même quand il n'y a plus assez d'inscrits présents pour un duel.</div></div></label>
+        <label class="toggle"><input type="checkbox" data-set="include_walkins"><span></span><div><strong>Les duels tirent aussi dans les ajouts sur place</strong><div class="muted small">Sinon, ils entrent d'eux-mêmes en dernier.</div></div></label>
       </div>
 
       <div class="panel stack">
@@ -97,17 +96,18 @@
           <div><label>Date et heure (texte affiché)</label><input id="s-date" maxlength="80"></div>
         </div>
         <div class="row">
-          <div><label>Nombre de places (équipes)</label><input id="s-cap" type="number" min="1" max="300"></div>
+          <div><label>Nombre de places (solos + équipes)</label><input id="s-cap" type="number" min="1" max="300"></div>
           <div><label>Chanteurs max par équipe</label><input id="s-max" type="number" min="1" max="20"></div>
         </div>
+        <div><label>Avantage des déguisés <span class="muted">(affiché sur la page d'inscription et à l'écran ; laisse vide tant que BBV n'a pas validé)</span></label><input id="s-perk" maxlength="120" placeholder="Ex : -10 % sur les boissons et la nourriture"></div>
         <button class="btn" id="save-infos">Enregistrer</button>
       </div>
 
       <div class="panel stack">
-        <h2>Les thèmes de la roue</h2>
-        <p class="muted small" style="margin:0">Mets exactement les mêmes cases que sur ta roue. La case Joker tire une équipe dans n'importe quel thème ; elle n'est pas proposée à l'inscription.</p>
+        <h2>Les épreuves de la roue</h2>
+        <p class="muted small" style="margin:0">Mets exactement les mêmes cases que sur ta roue faite main. Pendant un duel, tu cliques sur l'épreuve tombée et elle s'affiche à l'écran.</p>
         <div id="theme-editor" class="theme-editor"></div>
-        <div class="row"><button class="btn ghost" id="add-theme">+ Ajouter un thème</button><button class="btn" id="save-themes">Enregistrer les thèmes</button></div>
+        <div class="row"><button class="btn ghost" id="add-theme">+ Ajouter une épreuve</button><button class="btn" id="save-themes">Enregistrer les épreuves</button></div>
       </div>
 
       <div class="panel stack">

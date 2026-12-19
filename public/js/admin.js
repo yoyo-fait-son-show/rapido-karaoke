@@ -8,7 +8,8 @@ let seenIds = null;
 let lastListHtml = "";
 let pollTimer = null;
 let currentTab = "regie";
-let themeDraft = [];
+let epDraft = [];
+let busy = false;
 
 const A = (path, opts = {}) => api(path, { ...opts, token });
 
@@ -47,7 +48,7 @@ $("#loginform").addEventListener("submit", async (e) => {
 function showAdmin() {
   $("#admin").classList.remove("hidden");
   clearInterval(pollTimer);
-  pollTimer = setInterval(() => loadData().catch(() => {}), 3000);
+  pollTimer = setInterval(() => { if (!busy) loadData().catch(() => {}); }, 3000);
 }
 
 // ---------- Données ----------
@@ -67,23 +68,26 @@ async function loadData() {
   return data;
 }
 
-const themeOf = (id) => data.settings.themes.find((t) => t.id === id) || { name: id, color: "#888" };
 function fmtTime(ts) {
   const d = new Date(ts), now = new Date();
   const hm = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   return d.toDateString() === now.toDateString() ? hm : d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) + " " + hm;
 }
+const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
+const sizeLabel = (n) => (n === 1 ? "Solo" : n + " 🎤");
 
 // ---------- Régie ----------
 function renderRegie() {
   const c = data.counts, s = data.settings;
   $("#counts").innerHTML = `
-    <span class="chip ${c.inscrits >= s.cap ? "warn" : "ok"}">${c.inscrits}/${s.cap} inscrites</span>
+    <span class="chip ${c.inscrits >= s.cap ? "warn" : "ok"}">${c.inscrits}/${s.cap} inscrits</span>
     ${c.attente ? `<span class="chip warn">${c.attente} en attente</span>` : ""}
-    ${c.ajouts ? `<span class="chip info">${c.ajouts} ajout${c.ajouts > 1 ? "s" : ""}</span>` : ""}
-    ${s.checkin_open ? `<span class="chip">${c.presents} présente${c.presents > 1 ? "s" : ""}</span>` : ""}`;
+    ${c.ajouts ? `<span class="chip info">${plural(c.ajouts, "ajout")}</span>` : ""}
+    ${s.checkin_open ? `<span class="chip">${plural(c.presents, "présent")}</span>` : ""}
+    ${c.deguises ? `<span class="chip warn">⭐ ${plural(c.deguises, "déguisé")}</span>` : ""}
+    ${c.passes ? `<span class="chip">${c.passes} ont chanté</span>` : ""}`;
   renderList();
-  renderThemes();
+  renderDuel();
   renderStage();
 }
 
@@ -92,6 +96,7 @@ function matches(g) {
   if (filter === "verify" && g.track === "ok") return false;
   if (filter === "attente" && g.status !== "attente") return false;
   if (filter === "ajout" && g.status !== "ajout") return false;
+  if (filter === "costumed" && !g.costumed) return false;
   if (filter === "passe" && g.state !== "passe") return false;
   if (query) {
     const hay = (g.name + " " + g.title + " " + g.artist + " " + g.code).toLowerCase();
@@ -101,20 +106,22 @@ function matches(g) {
 }
 
 function badges(g) {
-  const t = themeOf(g.theme);
-  const out = [themeChip(t.name, t.color), `<span class="chip">${g.size} 🎤</span>`];
+  const out = [`<span class="chip">${sizeLabel(g.size)}</span>`];
+  if (g.costumed) out.push(`<span class="chip warn">⭐ Déguisé</span>`);
   if (g.status === "attente") out.push(`<span class="chip warn">Attente n°${g.wait_rank}</span>`);
   if (g.status === "ajout") out.push(`<span class="chip info">Ajout sur place</span>`);
   out.push(`<span class="chip ${g.track === "ok" ? "ok" : g.track === "a_changer" ? "bad" : "warn"}">${TRACK_LABEL[g.track]}</span>`);
-  if (g.present) out.push(`<span class="chip ok">Présente</span>`);
-  if (g.state === "scene") out.push(`<span class="chip bad">Sur scène</span>`);
-  if (g.state === "file") out.push(`<span class="chip warn">Se prépare</span>`);
-  if (g.state === "passe") out.push(`<span class="chip">Passée ✓</span>`);
+  if (g.present) out.push(`<span class="chip ok">Présent</span>`);
+  if (g.state === "duel") out.push(`<span class="chip bad">⚔️ En duel</span>`);
+  if (g.state === "scene") out.push(`<span class="chip bad">🎤 Sur scène</span>`);
+  if (g.state === "file") out.push(`<span class="chip warn">🏆 Place gagnée</span>`);
+  if (g.state === "passe") out.push(`<span class="chip">A chanté ✓</span>`);
+  if (g.duels_lost && g.state !== "passe") out.push(`<span class="chip">${plural(g.duels_lost, "duel perdu").replace("duel perdus", "duels perdus")}</span>`);
   return out.join("");
 }
 
 function itemHtml(g, fresh) {
-  const themes = data.settings.themes.filter((t) => !t.joker);
+  const free = g.state === "libre";
   return `<details class="item${fresh ? " fresh" : ""}" data-id="${g.id}"${openIds.has(g.id) ? " open" : ""}>
     <summary>
       <span class="nm">${esc(g.name)}</span><span class="time">${fmtTime(g.created_at)}</span>
@@ -126,12 +133,12 @@ function itemHtml(g, fresh) {
       ${g.track !== "ok" ? `<button class="btn sm green" data-act="track_ok" data-id="${g.id}">✅ Piste OK</button>` : ""}
       ${g.track !== "a_changer" ? `<button class="btn sm red" data-act="track_bad" data-id="${g.id}">❌ À changer</button>` : ""}
       ${g.track !== "a_verifier" ? `<button class="btn sm ghost" data-act="track_reset" data-id="${g.id}">↺ À vérifier</button>` : ""}
-      ${g.present ? `<button class="btn sm ghost" data-act="absent_flag" data-id="${g.id}">Marquer absente</button>` : `<button class="btn sm ghost" data-act="present" data-id="${g.id}">Marquer présente</button>`}
-      ${g.state === "libre" ? `<button class="btn sm pink" data-act="queue" data-id="${g.id}">📣 Appeler maintenant</button>` : ""}
+      ${g.costumed ? `<button class="btn sm ghost" data-act="uncostume" data-id="${g.id}">Retirer ⭐</button>` : `<button class="btn sm" data-act="costume" data-id="${g.id}">⭐ Déguisé</button>`}
+      ${g.present ? `<button class="btn sm ghost" data-act="absent_flag" data-id="${g.id}">Marquer absent</button>` : `<button class="btn sm ghost" data-act="present" data-id="${g.id}">Marquer présent</button>`}
+      ${free ? `<button class="btn sm pink" data-act="queue" data-id="${g.id}">🏆 Place d'office</button>` : ""}
       ${g.state === "passe" ? `<button class="btn sm ghost" data-act="unpass" data-id="${g.id}">Remettre (n'a pas chanté)</button>` : ""}
-      <select data-act="theme" data-id="${g.id}" title="Thème">${themes.map((t) => `<option value="${esc(t.id)}"${t.id === g.theme ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
       <select data-act="status" data-id="${g.id}" title="Statut">${["inscrit", "attente", "ajout"].map((v) => `<option value="${v}"${v === g.status ? " selected" : ""}>${STATUS_LABEL[v]}</option>`).join("")}</select>
-      <button class="btn sm red" data-act="delete" data-id="${g.id}">Supprimer</button>
+      ${g.state !== "duel" ? `<button class="btn sm red" data-act="delete" data-id="${g.id}">Supprimer</button>` : ""}
       <span class="small muted" style="width:100%">Code ${esc(g.code)}${g.contact ? ` · Contact : ${esc(g.contact)}` : ""}${g.track_note ? ` · Note : ${esc(g.track_note)}` : ""}</span>
     </div>
   </details>`;
@@ -144,14 +151,14 @@ function renderList() {
   const n = (f) => gs.filter((g) => {
     if (f === "present") return g.present; if (f === "verify") return g.track !== "ok";
     if (f === "attente") return g.status === "attente"; if (f === "ajout") return g.status === "ajout";
-    if (f === "passe") return g.state === "passe"; return true; }).length;
+    if (f === "costumed") return g.costumed; if (f === "passe") return g.state === "passe"; return true; }).length;
   $$("#filters .f").forEach((b) => { b.innerHTML = b.textContent.replace(/\s*\d+$/, "") + `<span class="n">${n(b.dataset.f)}</span>`; });
 
   const shown = gs.filter(matches);
   const freshIds = new Set(gs.filter((g) => !seenIds.has(g.id)).map((g) => g.id));
   const html = shown.length
     ? shown.map((g) => itemHtml(g, freshIds.has(g.id))).join("")
-    : `<div class="empty">${gs.length ? "Aucune équipe pour ce filtre." : "Pas encore d'inscription. Elles apparaîtront ici en direct."}</div>`;
+    : `<div class="empty">${gs.length ? "Personne pour ce filtre." : "Pas encore d'inscription. Elles apparaîtront ici en direct."}</div>`;
   if (html !== lastListHtml || freshIds.size) {
     $("#list").innerHTML = html;
     lastListHtml = html;
@@ -160,113 +167,144 @@ function renderList() {
   freshIds.forEach((id) => seenIds.add(id));
 }
 
-function renderThemes() {
-  const p = data.pool, s = data.settings;
-  let note = "";
-  if (!s.checkin_open) note = "Avant la soirée : chaque case affiche le nombre d'équipes inscrites dans ce thème. Les boutons s'activeront le 15, quand tu passeras en mode soirée et que les équipes confirmeront leur présence.";
-  else if (!p.total) note = "Personne de présent en attente pour l'instant.";
-  else note = `${p.total} équipe${p.total > 1 ? "s" : ""} présente${p.total > 1 ? "s" : ""} dans la roue.`;
-  if (p.auto === "attente") note += " Plus aucun inscrit en attente : la roue tire maintenant dans la liste d'attente.";
-  if (p.auto === "ajout") note += " Plus personne en liste d'attente : la roue tire maintenant dans les ajouts sur place.";
+// ----- Panneau duel -----
+function duelistCard(d, side) {
+  if (!d) return `<div class="duelist empty">—</div>`;
+  return `<div class="duelist">
+    <div class="nm">${esc(d.name)}</div>
+    <div class="sg">${esc(d.title)} — ${esc(d.artist)}</div>
+    <div class="meta"><span class="chip">${sizeLabel(d.size)}</span>${d.costumed ? `<span class="chip warn">⭐</span>` : ""}${d.track !== "ok" ? `<span class="chip ${d.track === "a_changer" ? "bad" : "warn"}">${TRACK_LABEL[d.track]}</span>` : ""}${d.duels_lost ? `<span class="chip">revanche</span>` : ""}</div>
+    <button class="btn green block" data-act="duel_win" data-id="${d.id}">🏆 ${side} gagne</button>
+    <button class="btn sm ghost block" data-act="duel_replace" data-id="${d.id}" style="margin-top:6px">Absent → tirer un remplaçant</button>
+  </div>`;
+}
+function renderDuel() {
+  const p = data.pool, s = data.settings, d = data.duel;
+  let note;
+  if (!s.checkin_open) note = "Avant la soirée : le tirage ne prend que les présents. Active le mode soirée le 15 janvier.";
+  else if (d) note = "La roue a tourné ? Clique sur l'épreuve tombée, elle s'affiche à l'écran. Puis désigne le gagnant.";
+  else note = `${plural(p.total, "candidat")} dans le tirage${p.costumed ? `, dont ${p.costumed} déguisé${p.costumed > 1 ? "s" : ""} (2 fois plus de chances)` : ""}.`;
+  if (!d && p.auto === "attente") note += " Plus assez d'inscrits : la liste d'attente est entrée dans le tirage.";
+  if (!d && p.auto === "ajout") note += " Les ajouts sur place sont entrés dans le tirage.";
   $("#pool-note").textContent = note;
-  const html = s.themes.map((t) => {
-    const cnt = t.joker ? p.total : (p.by_theme[t.id] || 0);
-    const reg = data.groups.filter((g) => g.state !== "passe" && (t.joker || g.theme === t.id)).length;
-    let label;
-    if (!s.checkin_open) label = `${reg} inscrite${reg > 1 ? "s" : ""}`;
-    else if (cnt) label = `${cnt} présente${cnt > 1 ? "s" : ""} · ${reg} inscrite${reg > 1 ? "s" : ""}`;
-    else label = reg ? `0 présente sur ${reg} : relance` : "vide : relance";
-    return `<button class="tbtn${t.joker ? " joker" : ""}" style="--c:${esc(t.color)}" data-pick="${esc(t.id)}"${cnt ? "" : " disabled"}>${esc(t.name)}<span class="cnt">${label}</span></button>`;
-  }).join("");
-  if ($("#themes").innerHTML !== html) $("#themes").innerHTML = html;
+
+  let html;
+  if (!d) {
+    html = `<button class="btn pink block xl" data-act="duel_start"${p.total >= 2 ? "" : " disabled"}>⚔️ Lancer un duel</button>
+      ${p.total === 1 ? `<p class="small muted" style="margin:8px 0 0">Il ne reste qu'un candidat : utilise « 🏆 Place d'office » dans sa fiche à gauche.</p>` : ""}`;
+  } else {
+    const eps = s.epreuves.map((e) => `<button class="tbtn${d.epreuve && d.epreuve.id === e.id ? " on" : ""}" style="--c:${esc(e.color)}" data-ep="${esc(e.id)}">${esc(e.name)}</button>`).join("");
+    html = `<div class="duel-grid pop">${duelistCard(d.a, "A")}<div class="vs">VS</div>${duelistCard(d.b, "B")}</div>
+      <div class="small muted" style="margin:12px 0 6px">Épreuve tombée sur la roue : ${d.epreuve ? `<strong class="gold">${esc(d.epreuve.name)}</strong>` : "<em>pas encore choisie</em>"}</div>
+      <div class="theme-grid">${eps}</div>
+      <button class="btn sm red" data-act="duel_cancel" style="margin-top:12px">Annuler le duel</button>`;
+  }
+  const key = JSON.stringify([d, p.total, s.checkin_open, s.epreuves]);
+  if ($("#duel").dataset.key !== key) { $("#duel").dataset.key = key; $("#duel").innerHTML = html; }
 }
 
 function renderStage() {
   const gs = data.groups;
   const scene = gs.find((g) => g.state === "scene");
   const queue = gs.filter((g) => g.state === "file").sort((a, b) => a.queue_pos - b.queue_pos);
-  const pickedLine = (g) => {
-    if (!g.picked_theme) return `<span class="chip">Appelée à la main</span>`;
-    const pt = themeOf(g.picked_theme);
-    return `<span class="chip">🎡 Roue : ${esc(pt.name)}</span>`;
-  };
+  const epName = (id) => { const e = data.settings.epreuves.find((x) => x.id === id); return e ? e.name : null; };
   let sc;
   if (scene) {
-    const t = themeOf(scene.theme);
+    const ep = epName(scene.picked_theme);
     sc = `<div class="stage-card pop">
       <div class="nm">${esc(scene.name)}</div>
       <div class="sg"><strong>${esc(scene.title)}</strong> — ${esc(scene.artist)}</div>
-      <div class="meta">${themeChip(t.name, t.color)}<span class="chip">${scene.size} 🎤</span>${pickedLine(scene)}<span class="chip ${scene.track === "ok" ? "ok" : "warn"}">${TRACK_LABEL[scene.track]}</span></div>
+      <div class="meta"><span class="chip">${sizeLabel(scene.size)}</span>${scene.costumed ? `<span class="chip warn">⭐ Déguisé</span>` : ""}<span class="chip">${ep ? "🏆 Duel gagné : " + esc(ep) : "🏆 Place d'office"}</span><span class="chip ${scene.track === "ok" ? "ok" : "warn"}">${TRACK_LABEL[scene.track]}</span></div>
       ${scene.costume ? `<div class="small muted" style="margin-top:8px">👗 ${esc(scene.costume)}</div>` : ""}
-      <div class="btns"><button class="btn green" style="padding:14px 22px;font-size:17px" data-act="next">✅ Terminé · équipe suivante</button><button class="btn sm red" data-act="absent" data-id="${scene.id}">Absente</button></div>
+      <div class="btns"><button class="btn green" style="padding:14px 22px;font-size:17px" data-act="next">✅ Chanson terminée</button><button class="btn sm red" data-act="absent" data-id="${scene.id}">Absent</button></div>
     </div>`;
   } else if (queue.length) {
-    sc = `<div class="empty">Personne sur scène.<br><br><button class="btn green" data-act="next">Faire monter l'équipe suivante</button></div>`;
+    sc = `<div class="empty">Personne sur scène.<br><br><button class="btn green" data-act="next">Faire monter le prochain</button></div>`;
   } else {
-    sc = `<div class="empty">Personne sur scène. Tourne la roue et choisis le thème !</div>`;
+    sc = `<div class="empty">Personne sur scène. Lance un duel pour que quelqu'un gagne sa place !</div>`;
   }
-  const prep = [0, 1].map((i) => {
-    const g = queue[i];
-    if (!g) return `<div class="empty" style="padding:14px">${i === 0 ? "Tourne la roue pour appeler la prochaine équipe" : "Encore un tour de roue pour avoir 2 équipes prêtes"}</div>`;
-    const t = themeOf(g.theme);
-    return `<div class="prep-card pop"><div class="rank">${i + 1}</div>
-      <div class="nm">${esc(g.name)} <span class="small muted">· ${g.size} 🎤</span></div>
-      <div class="sg">${esc(g.title)} — ${esc(g.artist)} · ${esc(t.name)}</div>
-      <div class="btns"><button class="btn sm ghost" data-act="unqueue" data-id="${g.id}">Remettre dans la roue</button><button class="btn sm red" data-act="absent" data-id="${g.id}">Absente</button></div></div>`;
-  }).join("");
-  const more = queue.slice(2);
-  const key = JSON.stringify([scene && [scene.id, scene.track], queue.map((g) => g.id)]);
+  const prep = queue.length
+    ? queue.map((g, i) => `<div class="prep-card pop"><div class="rank">${i + 1}</div>
+        <div class="nm">${esc(g.name)} <span class="small muted">· ${sizeLabel(g.size)}</span></div>
+        <div class="sg">${esc(g.title)} — ${esc(g.artist)}</div>
+        <div class="btns"><button class="btn sm ghost" data-act="unqueue" data-id="${g.id}">Remettre dans le tirage</button><button class="btn sm red" data-act="absent" data-id="${g.id}">Absent</button></div></div>`).join("")
+    : `<div class="empty" style="padding:14px">Personne en attente de chanter. Le gagnant du prochain duel monte directement sur scène si elle est libre.</div>`;
+  const key = JSON.stringify([scene && [scene.id, scene.track, scene.costumed], queue.map((g) => g.id)]);
   if ($("#scene").dataset.key !== key) {
     $("#scene").dataset.key = key;
     $("#scene").innerHTML = sc;
     $("#prep").innerHTML = prep;
-    $("#more").innerHTML = more.length ? `Ensuite dans la file : ${more.map((g) => `<strong>${esc(g.name)}</strong>`).join(", ")}` : "";
   }
 }
 
 // ---------- Actions ----------
+async function post(path, body) { return A(path, { method: "POST", body: body || {} }); }
 document.addEventListener("click", async (e) => {
-  const pick = e.target.closest("[data-pick]");
-  if (pick) return doPick(pick.dataset.pick, pick);
-  const b = e.target.closest("button[data-act]");
-  if (!b) return;
+  const ep = e.target.closest("[data-ep]");
+  const b = ep || e.target.closest("button[data-act]");
+  if (!b || busy) return;
   e.preventDefault();
   const id = Number(b.dataset.id);
-  const act = b.dataset.act;
+  const act = ep ? "duel_epreuve" : b.dataset.act;
   const g = data.groups.find((x) => x.id === id);
+  busy = true;
   try {
-    if (act === "next") { await A("/api/admin/next", { method: "POST" }); }
-    else if (act === "track_ok") await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "track", value: "ok" } });
-    else if (act === "track_reset") await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "track", value: "a_verifier" } });
-    else if (act === "track_bad") {
-      const note = prompt(`Pourquoi « ${g.title} » doit changer ? (l'équipe verra ce message)`, "Pas trouvée en version karaoké");
-      if (note === null) return;
-      await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "track", value: "a_changer", note } });
+    if (act === "duel_start") {
+      const r = await post("/api/admin/duel/start");
+      toast(`⚔️ ${r.a} contre ${r.b}`);
     }
-    else if (act === "present") await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "present", value: true } });
-    else if (act === "absent_flag") await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "present", value: false } });
-    else if (act === "queue") await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "queue" } });
-    else if (act === "unqueue") await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "unqueue" } });
-    else if (act === "unpass") await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "unpass" } });
+    else if (act === "duel_epreuve") await post("/api/admin/duel/epreuve", { id: ep.dataset.ep });
+    else if (act === "duel_win") {
+      const r = await post("/api/admin/duel/win", { winner: id });
+      toast(`🏆 ${r.winner} gagne sa place${r.state === "scene" ? " et monte sur scène" : ""} !`);
+    }
+    else if (act === "duel_replace") {
+      if (!confirm(`${g ? g.name : "Ce duelliste"} n'est pas là ? Il est marqué absent et un remplaçant est tiré au sort.`)) return;
+      const r = await post("/api/admin/duel/replace", { id });
+      toast(`Remplaçant : ${r.replacement}`);
+    }
+    else if (act === "duel_cancel") {
+      if (!confirm("Annuler ce duel ? Les deux retournent dans le tirage.")) return;
+      await post("/api/admin/duel/cancel");
+    }
+    else if (act === "next") await post("/api/admin/next");
+    else if (act === "track_ok") await post(`/api/admin/group/${id}`, { action: "track", value: "ok" });
+    else if (act === "track_reset") await post(`/api/admin/group/${id}`, { action: "track", value: "a_verifier" });
+    else if (act === "track_bad") {
+      const note = prompt(`Pourquoi « ${g.title} » doit changer ? (la personne verra ce message)`, "Pas trouvée en version karaoké");
+      if (note === null) return;
+      await post(`/api/admin/group/${id}`, { action: "track", value: "a_changer", note });
+    }
+    else if (act === "costume") await post(`/api/admin/group/${id}`, { action: "costumed", value: true });
+    else if (act === "uncostume") await post(`/api/admin/group/${id}`, { action: "costumed", value: false });
+    else if (act === "present") await post(`/api/admin/group/${id}`, { action: "present", value: true });
+    else if (act === "absent_flag") await post(`/api/admin/group/${id}`, { action: "present", value: false });
+    else if (act === "queue") {
+      if (!confirm(`Donner sa place à « ${g.name} » sans duel ?`)) return;
+      await post(`/api/admin/group/${id}`, { action: "queue" });
+    }
+    else if (act === "unqueue") await post(`/api/admin/group/${id}`, { action: "unqueue" });
+    else if (act === "unpass") await post(`/api/admin/group/${id}`, { action: "unpass" });
     else if (act === "absent") {
-      if (!confirm(`${g.name} n'est pas là ? Elle sort de la file (elle pourra être retirée si elle confirme à nouveau sa présence).`)) return;
-      await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "absent" } });
+      if (!confirm(`${g.name} n'est pas là ? Il sort de la file et redevient absent (il pourra revenir s'il confirme à nouveau sa présence).`)) return;
+      await post(`/api/admin/group/${id}`, { action: "absent" });
     }
     else if (act === "delete") {
       if (!confirm(`Supprimer définitivement « ${g.name} » ?`)) return;
-      await A(`/api/admin/group/${id}`, { method: "POST", body: { action: "delete" } });
+      await post(`/api/admin/group/${id}`, { action: "delete" });
       openIds.delete(id);
     }
     else return;
     await loadData();
-  } catch (err) { toast(err.message, true); }
+  } catch (err) { toast(err.message, true); loadData().catch(() => {}); }
+  finally { busy = false; }
 });
 
 document.addEventListener("change", async (e) => {
   const sel = e.target.closest("select[data-act]");
   if (!sel) return;
   try {
-    await A(`/api/admin/group/${sel.dataset.id}`, { method: "POST", body: { action: sel.dataset.act, value: sel.value } });
+    await post(`/api/admin/group/${sel.dataset.id}`, { action: sel.dataset.act, value: sel.value });
     toast("Modifié");
     await loadData();
   } catch (err) { toast(err.message, true); loadData(); }
@@ -278,20 +316,6 @@ document.addEventListener("toggle", (e) => {
   const id = Number(d.dataset.id);
   if (d.open) openIds.add(id); else openIds.delete(id);
 }, true);
-
-async function doPick(themeId, btn) {
-  btn.disabled = true;
-  try {
-    const r = await A("/api/admin/pick", { method: "POST", body: { theme: themeId } });
-    const t = themeOf(themeId);
-    const box = $("#picked");
-    box.className = "picked";
-    box.innerHTML = `<div class="notice ok pop"><span class="small muted">🎡 ${esc(t.name)} →</span><div class="display" style="font-size:34px;line-height:1">${esc(r.picked.name)}</div></div>`;
-    clearTimeout(box._t);
-    box._t = setTimeout(() => box.classList.add("hidden"), 9000);
-    await loadData();
-  } catch (err) { toast(err.message, true); btn.disabled = false; }
-}
 
 $("#filters").addEventListener("click", (e) => {
   const f = e.target.closest(".f");
@@ -309,7 +333,8 @@ $$(".tab[data-tab]").forEach((b) => b.addEventListener("click", () => {
   $$(".tab[data-tab]").forEach((x) => x.classList.toggle("active", x === b));
   $("#tab-regie").classList.toggle("hidden", currentTab !== "regie");
   $("#tab-reglages").classList.toggle("hidden", currentTab !== "reglages");
-  if (currentTab === "reglages") fillSettings(); else { lastListHtml = ""; $("#scene").dataset.key = ""; renderRegie(); }
+  if (currentTab === "reglages") fillSettings();
+  else { lastListHtml = ""; $("#scene").dataset.key = ""; $("#duel").dataset.key = ""; renderRegie(); }
 }));
 
 // ---------- Réglages ----------
@@ -317,69 +342,68 @@ function fillSettings() {
   const s = data.settings;
   $$("[data-set]").forEach((i) => { i.checked = !!s[i.dataset.set]; });
   $("#s-title").value = s.title; $("#s-place").value = s.place; $("#s-date").value = s.date_text;
-  $("#s-cap").value = s.cap; $("#s-max").value = s.max_size;
-  themeDraft = s.themes.map((t) => ({ ...t }));
-  renderThemeEditor();
+  $("#s-cap").value = s.cap; $("#s-max").value = s.max_size; $("#s-perk").value = s.costume_perk || "";
+  epDraft = s.epreuves.map((t) => ({ ...t }));
+  renderEpEditor();
   const link = location.origin + "/";
   $("#share-link").value = link;
   $("#share-qr").innerHTML = qrSvg(link, 5);
 }
 $$("[data-set]").forEach((i) => i.addEventListener("change", async () => {
   try {
-    await A("/api/admin/settings", { method: "POST", body: { [i.dataset.set]: i.checked } });
+    await post("/api/admin/settings", { [i.dataset.set]: i.checked });
     toast(i.checked ? "Activé" : "Désactivé");
     await loadData();
   } catch (err) { toast(err.message, true); i.checked = !i.checked; }
 }));
 $("#save-infos").addEventListener("click", async () => {
   try {
-    await A("/api/admin/settings", { method: "POST", body: {
+    await post("/api/admin/settings", {
       title: $("#s-title").value, place: $("#s-place").value, date_text: $("#s-date").value,
-      cap: Number($("#s-cap").value), max_size: Number($("#s-max").value) } });
+      cap: Number($("#s-cap").value), max_size: Number($("#s-max").value), costume_perk: $("#s-perk").value });
     toast("Enregistré");
     await loadData();
   } catch (err) { toast(err.message, true); }
 });
 
-function renderThemeEditor() {
-  $("#theme-editor").innerHTML = themeDraft.map((t, i) => `<div class="te-row" data-i="${i}">
+function renderEpEditor() {
+  $("#theme-editor").innerHTML = epDraft.map((t, i) => `<div class="te-row" data-i="${i}">
     <input type="color" value="${esc(t.color)}" data-k="color">
     <input value="${esc(t.name)}" maxlength="40" data-k="name">
-    <label class="jk"><input type="checkbox" data-k="joker"${t.joker ? " checked" : ""}>Joker</label>
     <button class="iconbtn" data-move="-1" title="Monter">↑</button>
     <button class="iconbtn" data-move="1" title="Descendre">↓</button>
     <button class="iconbtn" data-del title="Retirer">✕</button></div>`).join("");
 }
 $("#theme-editor").addEventListener("input", (e) => {
   const row = e.target.closest(".te-row"); if (!row) return;
-  const t = themeDraft[Number(row.dataset.i)], k = e.target.dataset.k;
-  if (k === "joker") t.joker = e.target.checked; else if (k) t[k] = e.target.value;
+  const t = epDraft[Number(row.dataset.i)], k = e.target.dataset.k;
+  if (k) t[k] = e.target.value;
 });
 $("#theme-editor").addEventListener("click", (e) => {
   const row = e.target.closest(".te-row"); if (!row) return;
   const i = Number(row.dataset.i);
-  if (e.target.closest("[data-del]")) { themeDraft.splice(i, 1); renderThemeEditor(); }
+  if (e.target.closest("[data-del]")) { epDraft.splice(i, 1); renderEpEditor(); }
   const mv = e.target.closest("[data-move]");
   if (mv) {
     const j = i + Number(mv.dataset.move);
-    if (j < 0 || j >= themeDraft.length) return;
-    [themeDraft[i], themeDraft[j]] = [themeDraft[j], themeDraft[i]];
-    renderThemeEditor();
+    if (j < 0 || j >= epDraft.length) return;
+    [epDraft[i], epDraft[j]] = [epDraft[j], epDraft[i]];
+    renderEpEditor();
   }
 });
 $("#add-theme").addEventListener("click", () => {
   const colors = ["#8b5cf6", "#06b6d4", "#3b82f6", "#f97316", "#ef4444", "#22c55e", "#ff3d8b", "#facc15", "#14b8a6", "#a855f7"];
-  themeDraft.push({ name: "Nouveau thème", color: colors[themeDraft.length % colors.length] });
-  renderThemeEditor();
+  epDraft.push({ name: "Nouvelle épreuve", color: colors[epDraft.length % colors.length] });
+  renderEpEditor();
   const inputs = $$('#theme-editor input[data-k="name"]');
   inputs[inputs.length - 1].select();
 });
 $("#save-themes").addEventListener("click", async () => {
   try {
-    const r = await A("/api/admin/themes", { method: "POST", body: { themes: themeDraft } });
-    themeDraft = r.themes.map((t) => ({ ...t }));
-    renderThemeEditor();
-    toast("Thèmes enregistrés");
+    const r = await post("/api/admin/epreuves", { epreuves: epDraft });
+    epDraft = r.epreuves.map((t) => ({ ...t }));
+    renderEpEditor();
+    toast("Épreuves enregistrées");
     await loadData();
   } catch (err) { toast(err.message, true); }
 });
@@ -406,14 +430,14 @@ $("#export").addEventListener("click", async (e) => {
 });
 $("#change-pw").addEventListener("click", async () => {
   try {
-    const r = await A("/api/admin/password", { method: "POST", body: { password: $("#new-pw").value } });
+    const r = await post("/api/admin/password", { password: $("#new-pw").value });
     token = r.token; localStorage.setItem("rk_admin", token); $("#new-pw").value = ""; toast("Mot de passe changé");
   } catch (err) { toast(err.message, true); }
 });
 $("#reset").addEventListener("click", async () => {
   if (!confirm("Effacer toutes les inscriptions ? C'est définitif.")) return;
   try {
-    await A("/api/admin/reset", { method: "POST", body: { confirm: $("#reset-confirm").value.trim() } });
+    await post("/api/admin/reset", { confirm: $("#reset-confirm").value.trim() });
     $("#reset-confirm").value = ""; toast("Inscriptions effacées"); seenIds = null; await loadData();
   } catch (err) { toast(err.message, true); }
 });
