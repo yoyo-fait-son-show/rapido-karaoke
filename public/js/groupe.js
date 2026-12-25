@@ -51,7 +51,7 @@ function render() {
     <div class="card stack">
       <div class="team">${esc(g.name)}</div>
       ${g.title ? `<div style="font-size:19px;font-weight:600">« ${esc(g.title)} » <span class="muted">— ${esc(g.artist)}</span></div>` : ""}
-      <div class="meta"><span class="chip">${g.size === 1 ? "En solo" : "Équipe de " + g.size}</span>${g.costumed ? `<span class="chip warn">⭐ Déguisé</span>` : ""}</div>
+      <div class="meta"><span class="chip">${g.size === 1 ? "En solo" : "Équipe de " + g.size}</span>${g.costumed ? `<span class="chip warn">⭐ En costume</span>` : ""}</div>
       ${g.costumed && s.costume_perk ? `<p class="small gold" style="margin:0">🎁 ${esc(s.costume_perk)}</p>` : ""}
     </div>
     ${g.state === "libre" ? `<button class="btn ghost block" data-act="leave">Quitter le jeu</button>` : ""}
