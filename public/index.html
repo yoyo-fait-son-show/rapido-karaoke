@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Karaoké XXL · Inscription</title>
+  <title>Karaoké XXL </title>
   <meta name="theme-color" content="#0c0a14">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/base.css">
@@ -18,7 +18,7 @@
     .divider { text-align: center; color: var(--muted); margin: 26px 0 16px; font-size: 14px; }
     .hp { position: absolute; left: -5000px; }
     .big-state { font-family: "Bebas", sans-serif; font-size: 40px; line-height: 1; }
-    .perks { display: grid; gap: 10px; margin: 0 0 18px; }
+    .perks { display: grid; gap: 10px; margin: 18px 0; }
     .perk { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
     .perk > span { font-size: 24px; line-height: 1.1; }
     #perk:not(:empty) { display: block; margin-top: 4px; font-weight: 600; }
@@ -35,76 +35,50 @@
 
     <div id="loading" class="center muted" style="margin-top:30px">Chargement…</div>
 
-    <!-- Lien vers son inscription si déjà faite sur ce téléphone -->
-    <div id="mine" class="notice hidden" style="margin-bottom:16px"></div>
+    <div id="mine" class="notice ok hidden" style="margin-bottom:16px"></div>
 
-    <!-- Le soir : retrouver son équipe -->
-    <section id="night" class="hidden">
-      <div class="card stack">
-        <h2>Vous êtes inscrits ?</h2>
-        <p class="muted small" style="margin:0">Tape ton prénom ou le nom de ton équipe et confirme que vous êtes là. Sans ça, vous ne pouvez pas être tirés au sort pour un duel.</p>
-        <input id="search" placeholder="Prénom ou nom d'équipe" autocomplete="off">
-        <div id="results"></div>
-        <div id="lite" class="hidden"></div>
-      </div>
-    </section>
-
-    <!-- Formulaire : inscription en amont OU ajout sur place -->
+    <!-- Le soir : on entre dans le tirage -->
     <section id="signup" class="hidden">
-      <div id="walkin-head" class="hidden">
-        <div class="divider">— Pas inscrits ? —</div>
-        <h2 class="center">Ajoutez-vous à la liste du soir</h2>
-        <p class="pitch muted">Les ajouts passent après les inscrits, s'il reste du temps.</p>
-      </div>
-      <div id="signup-head">
-        <p class="pitch">Inscris-toi avec ta chanson, <strong class="gold">seul·e ou en équipe</strong>.<br>Le soir même, <strong>gagne ta place en duel</strong> pour la chanter en entier !</p>
-        <div class="perks">
-          <div class="perk"><span>⚔️</span><div><strong>Gagne ta place</strong><br><span class="muted">2 inscrits tirés au sort, une épreuve tirée à la roue : le gagnant prend le micro.</span></div></div>
-          <div class="perk"><span>⭐</span><div><strong>Viens déguisé·e</strong><br><span class="muted">Grand défilé des déguisés en fin de soirée, même si tu ne chantes pas. Et 2 fois plus de chances d'être tiré au sort.</span><span id="perk" class="gold"></span></div></div>
-          <div class="perk"><span>🎤</span><div><strong>Final tous ensemble</strong><br><span class="muted">La soirée se termine par une chanson chantée par toute la salle.</span></div></div>
-        </div>
-        <div class="places" id="places"></div>
-      </div>
+      <p class="pitch">Entre dans le tirage et <strong class="gold">gagne ta place</strong> pour chanter !</p>
       <form id="form" class="card stack" novalidate>
-        <div>
-          <label for="name">Ton prénom ou le nom de ton équipe</label>
-          <input id="name" maxlength="40" required placeholder="Ex : Léa, ou Les Divas du 19e">
+        <div class="seg" role="radiogroup" aria-label="Je joue">
+          <label><input type="radio" name="mode" value="solo" checked><span>En solo</span></label>
+          <label><input type="radio" name="mode" value="team"><span>En équipe</span></label>
         </div>
         <div>
-          <label for="size">Vous chantez à combien ?</label>
+          <label for="name" id="name-label">Ton prénom</label>
+          <input id="name" maxlength="40" required autocomplete="off">
+        </div>
+        <div id="size-wrap" class="hidden">
+          <label for="size">Vous êtes combien ?</label>
           <select id="size"></select>
         </div>
-        <div>
-          <label for="songtitle">Titre de la chanson</label>
-          <input id="songtitle" maxlength="80" required placeholder="Ex : Dancing Queen">
-        </div>
-        <div>
-          <label for="artist">Artiste</label>
-          <input id="artist" maxlength="60" required placeholder="Ex : ABBA">
-        </div>
-        <div>
-          <label for="costume">Ton déguisement <span class="muted">(facultatif, en hommage à ta chanson)</span></label>
-          <input id="costume" maxlength="140" placeholder="Ex : paillettes, pattes d'eph et perruques blondes">
-        </div>
-        <div>
-          <label for="contact">Téléphone ou e-mail <span class="muted">(facultatif, seulement si ta chanson doit changer)</span></label>
-          <input id="contact" maxlength="80" autocomplete="tel">
-        </div>
+        <label class="check"><input type="checkbox" id="costumed"><span>⭐ Je suis déguisé·e <small class="muted">(2 fois plus de chances d'être tiré)</small></span></label>
         <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn pink block xl" id="submit" type="submit">Je m'inscris avec ma chanson</button>
-        <p class="muted small center" style="margin:0">Une chanson ne peut être prise qu'une fois. Tes infos servent uniquement pour cette soirée et sont effacées après.</p>
+        <button class="btn pink block xl" id="submit" type="submit">Je joue !</button>
+        <p class="muted small center" style="margin:0">Pas besoin de chanson maintenant : tu la choisis si tu gagnes ton duel.</p>
       </form>
     </section>
 
-    <section id="closed" class="hidden">
-      <div class="card center stack">
-        <h2>Inscriptions fermées</h2>
-        <p class="muted" style="margin:0">Rendez-vous le soir du karaoké. Si tu es inscrit, garde bien ton lien.</p>
-      </div>
+    <!-- Avant la soirée -->
+    <section id="before" class="hidden">
+      <p class="pitch"><strong class="gold">Aucune inscription à l'avance.</strong><br>Viens, scanne le QR code sur place, et joue !</p>
+    </section>
+
+    <div id="how" class="perks hidden">
+      <div class="perk"><span>⚔️</span><div><strong>Gagne ton duel</strong><br><span class="muted">2 joueurs tirés au sort, un défi express. Le gagnant prend le micro.</span></div></div>
+      <div class="perk"><span>🎤</span><div><strong>Choisis ta chanson sur le moment</strong><br><span class="muted">Dans la liste de la soirée, et tu la chantes en entier.</span></div></div>
+      <div class="perk"><span>⭐</span><div><strong>Viens déguisé·e</strong><br><span class="muted">2 fois plus de chances d'être tiré au sort, et défilé des costumes en fin de soirée, même si tu ne chantes pas.</span><span id="perk" class="gold"></span></div></div>
+      <div class="perk"><span>🎶</span><div><strong>Final tous ensemble</strong><br><span class="muted">La soirée se termine par une chanson chantée par toute la salle.</span></div></div>
+    </div>
+
+    <section id="songs" class="card stack hidden">
+      <h2>Les chansons <span class="muted" id="songs-n"></span></h2>
+      <input id="songq" placeholder="Chercher un titre ou un artiste" autocomplete="off" aria-label="Chercher une chanson">
+      <div id="songlist"></div>
     </section>
   </main>
 
-  <script src="/js/vendor/qrcode.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/index.js"></script>
 </body>

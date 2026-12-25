@@ -104,3 +104,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--gold); box-shado
 @keyframes pop { 0% { transform: scale(.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .pop { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
 @media (prefers-reduced-motion: reduce) { .star-logo, .pop { animation: none; } }
+
+/* Jeu sur place */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg label { margin: 0; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg span { display: block; text-align: center; padding: 14px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg2); font-weight: 700; font-size: 17px; }
+.seg input:checked + span { background: var(--gold); border-color: var(--gold); color: #1b1728; }
+.seg input:focus-visible + span { outline: 3px solid var(--pink); outline-offset: 2px; }
+.check { display: flex; align-items: center; gap: 12px; margin-bottom: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); cursor: pointer; font-size: 16px; }
+.check input { width: 24px; height: 24px; flex: 0 0 auto; accent-color: #ffcf4a; }
+.check small { display: block; font-weight: 400; }
+.song { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: 16px; text-align: left; }
+button.song { cursor: pointer; min-height: 52px; }
+.song:last-child { border-bottom: 0; }
+.song small { display: block; color: var(--muted); font-size: 14px; }
+.song.used { opacity: .5; }
+.song.used strong { text-decoration: line-through; }

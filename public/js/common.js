@@ -41,9 +41,15 @@ function qrSvg(text, cell = 6) {
 
 const STAR_SVG = `<svg class="star-logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffcf4a"/><stop offset="1" stop-color="#ff9f1c"/></linearGradient></defs><path fill="url(#sg)" d="M32 4l7.6 17.3 18.8 1.8-14.2 12.5 4.2 18.4L32 44.4 15.6 54l4.2-18.4L5.6 23.1l18.8-1.8z"/><circle cx="32" cy="31" r="5.5" fill="#1b1728"/><rect x="30.2" y="35" width="3.6" height="10" rx="1.8" fill="#1b1728"/></svg>`;
 
-const STATUS_LABEL = { inscrit: "Inscrite", attente: "Liste d'attente", ajout: "Ajout sur place" };
-const TRACK_LABEL = { a_verifier: "Piste à vérifier", ok: "Piste OK", a_changer: "À changer" };
-
-function themeChip(name, color) {
-  return `<span class="chip"><span class="dot" style="background:${esc(color)}"></span>${esc(name)}</span>`;
+// Liste de chansons, avec recherche. pick = true : chaque titre libre est un bouton
+const flat = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ");
+function songsHtml(songs, q = "", pick = false) {
+  const words = flat(q).split(/\s+/).filter(Boolean);
+  const list = songs.filter((x) => { const h = flat(x.title + " " + x.artist); return words.every((w) => h.includes(w)); });
+  if (!list.length) return `<p class="muted small">Aucune chanson trouvée.</p>`;
+  return list.map((x) => {
+    const txt = `<span><strong>${esc(x.title)}</strong><small>${esc(x.artist)}</small></span>`;
+    if (x.used) return `<div class="song used">${txt}<span class="small muted">déjà prise</span></div>`;
+    return pick ? `<button type="button" class="song" data-song="${x.i}">${txt}<span class="gold">Choisir</span></button>` : `<div class="song">${txt}</div>`;
+  }).join("");
 }

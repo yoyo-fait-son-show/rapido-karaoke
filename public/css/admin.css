@@ -105,3 +105,14 @@ body { font-size: 15px; }
 .tbtn.on { outline: 3px solid #fff; outline-offset: 2px; filter: brightness(1.15); }
 .duel-panel { border-color: rgba(255, 61, 139, .4); }
 @media (max-width: 520px) { .duel-grid { grid-template-columns: 1fr; } .vs { text-align: center; } }
+
+/* Jeu sur place */
+.closed-bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; padding: 12px 18px; background: rgba(255,207,74,.12); border-bottom: 1px solid rgba(255,207,74,.35); }
+.addbox { margin: 10px 0; font-size: 14px; } .addbox summary { cursor: pointer; color: var(--gold); padding: 6px 0; }
+#addform { display: flex; gap: 8px; margin-top: 6px; } #addform #add-size { flex: 0 0 76px; }
+.te-row .te-rule { grid-column: 2 / -1; font-size: 14px; color: var(--muted); }
+#s-songs { font-size: 15px; line-height: 1.5; resize: vertical; }
+dialog { color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: min(520px, calc(100vw - 24px)); max-height: 86vh; }
+dialog::backdrop { background: rgba(12,10,20,.75); }
+#sd-list { max-height: 44vh; overflow: auto; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }

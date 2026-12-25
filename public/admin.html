@@ -35,24 +35,27 @@
     </div>
 
     <!-- ============ RÉGIE ============ -->
+    <div id="closed-bar" class="closed-bar hidden"><span><strong>Le jeu est fermé.</strong> Personne ne peut encore entrer dans le tirage.</span><button class="btn green" id="open-game">Ouvrir le jeu</button></div>
     <section id="tab-regie" class="grid">
       <!-- Colonne inscriptions -->
       <div class="col col-ins">
         <div class="panel">
           <div class="panel-head">
-            <h2>Inscriptions en temps réel</h2>
+            <h2>Joueurs en direct</h2>
             <div class="counts" id="counts"></div>
           </div>
           <div class="filters" id="filters">
-            <button class="f active" data-f="all">Toutes</button>
-            <button class="f" data-f="present">Présentes</button>
-            <button class="f" data-f="verify">Pistes à vérifier</button>
-            <button class="f" data-f="attente">Liste d'attente</button>
-            <button class="f" data-f="ajout">Ajouts</button>
+            <button class="f active" data-f="all">Tous</button>
+            <button class="f" data-f="libre">Dans le tirage</button>
+            <button class="f" data-f="equipe">Équipes</button>
             <button class="f" data-f="costumed">⭐ Déguisés</button>
-            <button class="f" data-f="passe">Passées</button>
+            <button class="f" data-f="absent">Absents</button>
+            <button class="f" data-f="passe">Ont chanté</button>
           </div>
           <input id="q" class="search" placeholder="Rechercher un nom, une chanson, un artiste…">
+          <details class="addbox"><summary>+ Ajouter quelqu'un sans téléphone</summary>
+            <form id="addform"><input id="add-name" maxlength="40" placeholder="Prénom ou nom d'équipe" aria-label="Prénom ou nom d'équipe"><input id="add-size" type="number" min="1" value="1" aria-label="Nombre de personnes" title="Nombre de personnes"><button class="btn sm">Ajouter</button></form>
+          </details>
           <div id="list" class="list"></div>
         </div>
       </div>
@@ -81,11 +84,8 @@
     <section id="tab-reglages" class="settings hidden">
       <div class="panel stack">
         <h2>Ouvertures</h2>
-        <label class="toggle"><input type="checkbox" data-set="inscriptions_open"><span></span><div><strong>Inscriptions en ligne</strong><div class="muted small">À ouvrir avec l'affiche, à fermer le mercredi 13 au soir.</div></div></label>
-        <label class="toggle"><input type="checkbox" data-set="checkin_open"><span></span><div><strong>Mode soirée : confirmation de présence</strong><div class="muted small">⚠️ À activer seulement le 15 janvier. La page d'accueil passe en « Vous êtes inscrits ? » et le formulaire d'inscription disparaît (sauf si les ajouts sur place sont ouverts). Seules les équipes présentes peuvent être tirées en duel.</div></div></label>
-        <label class="toggle"><input type="checkbox" data-set="walkins_open"><span></span><div><strong>Ajouts sur place</strong><div class="muted small">Les non-inscrits peuvent s'ajouter à la liste du soir (avec la confirmation de présence ouverte).</div></div></label>
-        <label class="toggle"><input type="checkbox" data-set="include_waitlist"><span></span><div><strong>Les duels tirent aussi dans la liste d'attente</strong><div class="muted small">Sinon, elle entre d'elle-même quand il n'y a plus assez d'inscrits présents pour un duel.</div></div></label>
-        <label class="toggle"><input type="checkbox" data-set="include_walkins"><span></span><div><strong>Les duels tirent aussi dans les ajouts sur place</strong><div class="muted small">Sinon, ils entrent d'eux-mêmes en dernier.</div></div></label>
+        <label class="toggle"><input type="checkbox" data-set="open"><span></span><div><strong>Ouvrir le jeu</strong><div class="muted small">À activer le 15 janvier vers 19h45. Les gens scannent le QR code et entrent dans le tirage. Coupe-le en fin de soirée.</div></div></label>
+        <label class="toggle"><input type="checkbox" data-set="songs_public"><span></span><div><strong>Montrer la liste des chansons avant la soirée</strong><div class="muted small">À activer quand tu as toutes les musiques. Le soir même, la liste est visible d'office.</div></div></label>
       </div>
 
       <div class="panel stack">
@@ -95,30 +95,34 @@
           <div><label>Lieu</label><input id="s-place" maxlength="60"></div>
           <div><label>Date et heure (texte affiché)</label><input id="s-date" maxlength="80"></div>
         </div>
-        <div class="row">
-          <div><label>Nombre de places (solos + équipes)</label><input id="s-cap" type="number" min="1" max="300"></div>
-          <div><label>Chanteurs max par équipe</label><input id="s-max" type="number" min="1" max="20"></div>
-        </div>
-        <div><label>Avantage des déguisés <span class="muted">(affiché sur la page d'inscription et à l'écran ; laisse vide tant que BBV n'a pas validé)</span></label><input id="s-perk" maxlength="120" placeholder="Ex : -10 % sur les boissons et la nourriture"></div>
+        <div><label for="s-max">Personnes max par équipe</label><input id="s-max" type="number" min="1" max="20"></div>
+        <div><label>Avantage des déguisés <span class="muted">(affiché sur les téléphones et à l'écran ; laisse vide tant que BBV n'a pas validé)</span></label><input id="s-perk" maxlength="120" placeholder="Ex : -10 % sur les boissons et la nourriture"></div>
         <button class="btn" id="save-infos">Enregistrer</button>
       </div>
 
       <div class="panel stack">
-        <h2>Les épreuves de la roue</h2>
-        <p class="muted small" style="margin:0">Mets exactement les mêmes cases que sur ta roue faite main. Pendant un duel, tu cliques sur l'épreuve tombée et elle s'affiche à l'écran.</p>
+        <h2>Les défis</h2>
+        <p class="muted small" style="margin:0">Pendant un duel, tu choisis le défi : son nom et sa règle s'affichent à l'écran.</p>
         <div id="theme-editor" class="theme-editor"></div>
-        <div class="row"><button class="btn ghost" id="add-theme">+ Ajouter une épreuve</button><button class="btn" id="save-themes">Enregistrer les épreuves</button></div>
+        <div class="row"><button class="btn ghost" id="add-theme">+ Ajouter un défi</button><button class="btn" id="save-themes">Enregistrer les défis</button></div>
       </div>
 
       <div class="panel stack">
-        <h2>Lien d'inscription et QR code</h2>
-        <p class="muted small" style="margin:0">Le même QR sert pour l'affiche (inscriptions) et le soir même (confirmation de présence, ajouts).</p>
+        <h2>Les chansons <span class="muted" id="songs-count"></span></h2>
+        <p class="muted small" style="margin:0">Une chanson par ligne : Titre - Artiste. Ne garde que celles que tu as en version karaoké.</p>
+        <textarea id="s-songs" rows="14" spellcheck="false" aria-label="Liste des chansons"></textarea>
+        <button class="btn" id="save-songs">Enregistrer la liste</button>
+      </div>
+
+      <div class="panel stack">
+        <h2>Lien et QR code</h2>
+        <p class="muted small" style="margin:0">Le même QR code sert sur l'affiche (règles de la soirée) et sur place (entrer dans le jeu). Il est aussi affiché sur l'écran.</p>
         <div class="share">
           <div id="share-qr" class="qrbox"></div>
           <div class="stack" style="flex:1">
             <input id="share-link" readonly>
             <div class="row"><button class="btn ghost" id="copy-link">Copier le lien</button><button class="btn ghost" id="dl-qr">Télécharger le QR (PNG)</button></div>
-            <a class="btn" id="export" href="#">Exporter les chansons (Excel / CSV)</a>
+            <a class="btn" id="export" href="#">Exporter la soirée (Excel / CSV)</a>
           </div>
         </div>
       </div>
@@ -130,11 +134,19 @@
 
       <div class="panel stack danger">
         <h2>Après la soirée</h2>
-        <p class="muted small" style="margin:0">Efface toutes les inscriptions (noms, chansons, contacts). Les réglages et les thèmes restent. Exporte d'abord si tu veux garder la liste.</p>
+        <p class="muted small" style="margin:0">Efface tous les joueurs. Les réglages, les défis et les chansons restent. À faire aussi après tes tests. Exporte d'abord si tu veux garder la liste.</p>
         <div class="row"><input id="reset-confirm" placeholder="Tape EFFACER"><button class="btn red" id="reset" style="flex:0 0 auto">Tout effacer</button></div>
       </div>
     </section>
   </div>
+
+  <dialog id="songdlg"><div class="stack">
+    <h2>Chanson de <span id="sd-name"></span></h2>
+    <input id="sd-q" placeholder="Chercher un titre ou un artiste" autocomplete="off" aria-label="Chercher une chanson">
+    <div id="sd-list"></div>
+    <details><summary>Un titre hors de la liste</summary><div class="stack" style="margin-top:10px"><input id="sd-title" maxlength="80" placeholder="Titre" aria-label="Titre"><input id="sd-artist" maxlength="80" placeholder="Artiste" aria-label="Artiste"><button class="btn sm" id="sd-free">Valider ce titre</button></div></details>
+    <button class="btn ghost block" id="sd-close">Fermer</button>
+  </div></dialog>
 
   <script src="/js/vendor/qrcode.js"></script>
   <script src="/js/common.js"></script>

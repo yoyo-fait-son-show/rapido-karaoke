@@ -2,7 +2,7 @@
   "name": "rapido-karaoke",
   "version": "1.0.0",
   "private": true,
-  "description": "Karaoké XXL : inscriptions des équipes, présence le soir, tirage par thème et régie en direct",
+  "description": "Karaoké XXL : entrée sur place par QR code, duels, chanson choisie sur le moment et régie en direct",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
