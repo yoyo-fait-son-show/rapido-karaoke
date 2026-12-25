@@ -84,7 +84,7 @@
         const who = (x) => x ? `${esc(x.name)}${x.costumed ? ' <span class="star">⭐</span>' : ""}` : "?";
         sc.className = "duel pop";
         sc.innerHTML = `<div class="vsrow"><div class="who neon">${who(d.duel.a)}</div><div class="vs">VS</div><div class="who neon">${who(d.duel.b)}</div></div>
-          ${d.duel.epreuve ? `<div><span class="ep pop" style="background:${esc(d.duel.epreuve.color)}">${esc(d.duel.epreuve.name)}</span></div>` : `<div class="ep wait">Le défi arrive…</div>`}
+          ${d.duel.epreuve ? `<div><span class="ep pop" style="background:${esc(d.duel.epreuve.color)}">${esc(d.duel.epreuve.name)}</span></div>` : `<div class="ep wait">Quel défi ? C'est l'animateur qui décide !</div>`}
           ${d.duel.epreuve && d.duel.epreuve.rule ? `<div class="rule">${esc(d.duel.epreuve.rule)}</div>` : ""}
           <div class="sg ar" style="font-size:1.8vw">Le gagnant choisit sa chanson et la chante en entier !</div>`;
       } else if (d.scene) {

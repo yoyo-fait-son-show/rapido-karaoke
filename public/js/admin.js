@@ -162,7 +162,7 @@ function duelistCard(d) {
 function renderDuel() {
   const p = data.pool, s = data.settings, d = data.duel;
   $("#pool-note").textContent = d
-    ? "Choisis le défi, il s'affiche à l'écran avec sa règle. Puis touche le gagnant."
+    ? (s.show_defi ? "Choisis le défi, il s'affiche sur le grand écran." : "Choisis ton défi : toi seul le vois.") + " Puis touche le gagnant."
     : `${plural(p.total, "joueur")} dans le tirage${p.costumed ? `, dont ${plural(p.costumed, "déguisé")} (2 fois plus de chances)` : ""}.`;
   let html;
   if (!d) {

@@ -38,6 +38,7 @@ const DEFAULTS = {
   max_size: 6,
   open: false,          // le jeu est ouvert (le soir même) : on peut entrer dans le tirage
   songs_public: false,  // la liste des chansons est visible avant la soirée
+  show_defi: false,     // le défi choisi reste secret (régie seulement) sauf si on active cette option
   costume_perk: "",
   epreuves: DEFAULT_EPREUVES,
   songs: DEFAULT_SONGS,
@@ -228,7 +229,6 @@ export class KaraokeDO extends DurableObject {
       present: !!g.present, state: g.state, costumed: !!g.costumed, duels_lost: g.duels_lost,
       queue_rank: idx >= 0 ? idx + 1 : null,
       duel_with: inDuel ? (duel.a?.id === g.id ? duel.b?.name : duel.a?.name) : null,
-      duel_epreuve: inDuel ? duel.epreuve : null,
       must_choose: (g.state === "file" || g.state === "scene") && !g.title,
     };
   }
@@ -325,10 +325,12 @@ export class KaraokeDO extends DurableObject {
     if (path === "/api/screen" && method === "GET") {
       const pack = (g) => g ? { name: g.name, size: g.size, title: g.title, artist: g.artist, costumed: !!g.costumed } : null;
       const c = this.counts();
+      const duel = this.duelView(s);
+      if (duel && !s.show_defi) duel.epreuve = null;
       return json({
         ...this.publicSettings(s),
         scene: pack(this.scene()), next: this.queue().slice(0, 2).map(pack),
-        duel: this.duelView(s), counts: { total: c.total },
+        duel, counts: { total: c.total },
       });
     }
 
@@ -362,19 +364,19 @@ export class KaraokeDO extends DurableObject {
 
   async adminRoute(path, method, body, s) {
     if (path === "/api/admin/data" && method === "GET") {
-      const { title, place, date_text, max_size, open, songs_public, costume_perk, epreuves } = s;
+      const { title, place, date_text, max_size, open, songs_public, show_defi, costume_perk, epreuves } = s;
       const groups = this.groups().map(({ id, code, name, size, title, artist, present, state, queue_pos, picked_theme, costumed, duels_lost, created_at }) =>
         ({ id, code, name, size, title, artist, present, state, queue_pos, picked_theme, costumed, duels_lost, created_at }));
       const pool = this.pool();
       return json({
-        settings: { title, place, date_text, max_size, open, songs_public, costume_perk, epreuves },
+        settings: { title, place, date_text, max_size, open, songs_public, show_defi, costume_perk, epreuves },
         songs: this.songList(s), groups, counts: this.counts(), duel: this.duelView(s),
         pool: { total: pool.length, costumed: pool.filter((g) => g.costumed).length },
       });
     }
 
     if (path === "/api/admin/settings" && method === "POST") {
-      for (const k of ["open", "songs_public"]) if (k in body) this.setSetting(k, !!body[k]);
+      for (const k of ["open", "songs_public", "show_defi"]) if (k in body) this.setSetting(k, !!body[k]);
       if ("title" in body) this.setSetting("title", clean(body.title, 60) || DEFAULTS.title);
       if ("place" in body) this.setSetting("place", clean(body.place, 60));
       if ("date_text" in body) this.setSetting("date_text", clean(body.date_text, 80));
