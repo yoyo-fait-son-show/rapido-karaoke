@@ -30,7 +30,7 @@ async function load() {
 function stateBlock(g, s) {
   const box = (cls, title, text) => `<div class="notice ${cls} pop"><div class="big-state">${title}</div><p style="margin:6px 0 0">${text}</p></div>`;
   if (g.state === "duel") return box("ok", `<span class="pink neon">Duel ! ⚔️</span>`,
-    `Tu es tiré au sort${g.duel_with ? ` contre <strong>${esc(g.duel_with)}</strong>` : ""}. <strong>Viens vite devant la scène !</strong>${g.size > 1 ? " Envoyez un représentant." : ""}`);
+    `Tu es tiré au sort${g.duel_with ? ` contre <strong>${esc(g.duel_with)}</strong>` : ""}. <strong>Viens vite devant la scène !</strong>${g.size > 1 ? " Envoyez un représentant." : ""}<br><br><strong class="gold" style="font-size:20px">Va voir Yoyo pour savoir ton défi !</strong>`);
   if (g.state === "scene") return box("ok", `<span class="pink neon">C'est à toi ! 🎤</span>`, g.title ? "Monte sur scène, la salle t'attend." : "Bravo ! Choisis vite ta chanson juste en dessous.");
   if (g.state === "file") return box("", `<span class="gold">Place gagnée ! 🏆</span>`,
     `${g.title ? "" : "<strong>Choisis ta chanson juste en dessous.</strong> "}Tu chantes ${g.queue_rank === 1 ? "juste après" : "en " + g.queue_rank + "ᵉ position"} : reste près de la scène.`);
